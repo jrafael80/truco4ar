@@ -1,0 +1,20 @@
+{
+  "name": "truco",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/engine",
+    "packages/server",
+    "packages/web"
+  ],
+  "scripts": {
+    "test": "npm test --workspace @truco/engine",
+    "typecheck": "tsc -p packages/engine && tsc -p packages/server && tsc -p packages/web",
+    "dev": "npm run dev --workspace @truco/server & npm run dev --workspace @truco/web",
+    "build": "npm run build --workspace @truco/web",
+    "start": "npm start --workspace @truco/server"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

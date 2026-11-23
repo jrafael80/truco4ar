@@ -1,0 +1,301 @@
+import { describe, expect, it } from 'vitest';
+import type { Carta, Numero, Palo } from './cartas.ts';
+import {
+  type Accion,
+  type Config,
+  type Partida,
+  aplicar,
+  crearPartida,
+  ganadorMano,
+  resolverBaza,
+} from './partida.ts';
+import { vistaDe } from './vista.ts';
+
+const c = (numero: Numero, palo: Palo): Carta => ({ numero, palo });
+
+/** Partida con cartas elegidas a mano. El asiento 0 es mano. */
+function partidaCon(manos: Carta[][], config: Partial<Config> = {}): Partida {
+  const cfg: Config = { jugadores: manos.length as 2 | 4, puntosParaGanar: 30, ...config };
+  const p = crearPartida(cfg, manos.map((_, i) => `J${i}`), 1);
+  p.mano.repartidas = manos.map((m) => [...m]);
+  p.mano.enMano = manos.map((m) => [...m]);
+  return p;
+}
+
+/** Aplica acciones en orden; falla el test si alguna no vale. */
+function jugar(p: Partida, ...acciones: Accion[]): Partida {
+  for (const a of acciones) {
+    const r = aplicar(p, a);
+    if (!r.ok) throw new Error(`${JSON.stringify(a)}: ${r.error}`);
+    p = r.partida;
+  }
+  return p;
+}
+
+const tira = (jugador: number, carta: Carta): Accion => ({ tipo: 'jugarCarta', jugador, carta });
+const quiero = (jugador: number): Accion => ({ tipo: 'responder', jugador, quiero: true });
+const noQuiero = (jugador: number): Accion => ({ tipo: 'responder', jugador, quiero: false });
+const truco = (jugador: number): Accion => ({ tipo: 'cantarTruco', jugador });
+const envido = (jugador: number, canto: 'envido' | 'realEnvido' | 'faltaEnvido' = 'envido'): Accion => ({
+  tipo: 'cantarEnvido',
+  jugador,
+  canto,
+});
+
+// Manos fijas para 2 jugadores
+const FUERTE = [c(1, 'espada'), c(7, 'espada'), c(3, 'oro')]; // tanto 7+1+20 = 28
+const DEBIL = [c(4, 'copa'), c(5, 'copa'), c(6, 'basto')]; // tanto 29
+
+describe('ganadorMano', () => {
+  it.each([
+    [[0, 0], 0],
+    [[1, 0, 1], 1],
+    [[0, 'parda'], 0],
+    [['parda', 1], 1],
+    [['parda', 'parda', 0], 0],
+    [['parda', 'parda', 'parda'], 1], // gana el equipo del mano (1 en este caso)
+    [[0, 1, 'parda'], 0],
+    [[1, 0, 'parda'], 1],
+    [[0, 1], null],
+    [['parda', 'parda'], null],
+    [[0], null],
+  ] as const)('%j → %s', (bazas, esperado) => {
+    expect(ganadorMano([...bazas], 1)).toBe(esperado);
+  });
+});
+
+describe('resolverBaza', () => {
+  it('empate entre equipos es parda y abre el primero que tiró la mayor', () => {
+    const r = resolverBaza({
+      jugadas: [
+        { jugador: 1, carta: c(3, 'oro') },
+        { jugador: 2, carta: c(4, 'oro') },
+        { jugador: 3, carta: c(5, 'oro') },
+        { jugador: 0, carta: c(3, 'copa') },
+      ],
+      resultado: null,
+    });
+    expect(r).toEqual({ resultado: 'parda', abre: 1 });
+  });
+
+  it('empate entre compañeros lo gana el equipo', () => {
+    const r = resolverBaza({
+      jugadas: [
+        { jugador: 0, carta: c(3, 'oro') },
+        { jugador: 1, carta: c(4, 'oro') },
+        { jugador: 2, carta: c(3, 'copa') },
+        { jugador: 3, carta: c(5, 'oro') },
+      ],
+      resultado: null,
+    });
+    expect(r).toEqual({ resultado: 0, abre: 0 });
+  });
+});
+
+describe('una mano sin cantos', () => {
+  it('el que gana dos bazas suma 1', () => {
+    let p = partidaCon([FUERTE, DEBIL]);
+    p = jugar(p, tira(0, c(1, 'espada')), tira(1, c(4, 'copa')));
+    expect(p.mano.turno).toBe(0); // abre el que ganó
+    p = jugar(p, tira(0, c(7, 'espada')), tira(1, c(5, 'copa')));
+    expect(p.mano.fin).toEqual({ ganador: 0, puntos: 1, motivo: 'bazas' });
+    expect(p.puntos).toEqual([1, 0]);
+  });
+
+  it('no se puede jugar fuera de turno ni una carta que no tenés', () => {
+    const p = partidaCon([FUERTE, DEBIL]);
+    expect(aplicar(p, tira(1, c(4, 'copa')))).toEqual({ ok: false, error: 'No es tu turno' });
+    expect(aplicar(p, tira(0, c(4, 'copa')))).toEqual({ ok: false, error: 'No tenés esa carta' });
+  });
+
+  it('la siguiente mano rota quién reparte y quién es mano', () => {
+    let p = partidaCon([FUERTE, DEBIL]);
+    p = jugar(p, { tipo: 'irseAlMazo', jugador: 0 }, { tipo: 'siguienteMano' });
+    expect(p.mano.numero).toBe(2);
+    expect(p.mano.mano).toBe(1);
+    expect(p.mano.turno).toBe(1);
+    expect(p.mano.enMano.every((m) => m.length === 3)).toBe(true);
+  });
+});
+
+describe('truco', () => {
+  it('querido vale 2', () => {
+    let p = partidaCon([FUERTE, DEBIL]);
+    p = jugar(p, truco(0), quiero(1));
+    p = jugar(p, tira(0, c(1, 'espada')), tira(1, c(4, 'copa')));
+    p = jugar(p, tira(0, c(7, 'espada')), tira(1, c(5, 'copa')));
+    expect(p.puntos).toEqual([2, 0]);
+  });
+
+  it('no querido da 1 al que cantó y termina la mano', () => {
+    let p = partidaCon([FUERTE, DEBIL]);
+    p = jugar(p, truco(0), noQuiero(1));
+    expect(p.mano.fin?.motivo).toBe('noQuiero');
+    expect(p.puntos).toEqual([1, 0]);
+  });
+
+  it('retruco como respuesta y vale cuatro no querido da 3', () => {
+    let p = partidaCon([FUERTE, DEBIL]);
+    p = jugar(p, truco(0), truco(1)); // retruco
+    expect(p.mano.truco.nivel).toBe(1);
+    p = jugar(p, truco(0)); // vale cuatro
+    p = jugar(p, noQuiero(1));
+    expect(p.puntos).toEqual([3, 0]);
+  });
+
+  it('solo puede subir el equipo que quiso', () => {
+    let p = partidaCon([FUERTE, DEBIL]);
+    p = jugar(p, truco(0), quiero(1), tira(0, c(3, 'oro')));
+    // Turno de 1, que tiene el quiero: puede cantar retruco
+    expect(aplicar(p, truco(1)).ok).toBe(true);
+    p = jugar(p, tira(1, c(6, 'basto')));
+    // Ganó 0 la baza y es su turno, pero el quiero lo tiene 1
+    expect(aplicar(p, truco(0))).toEqual({ ok: false, error: 'El quiero lo tiene el otro equipo' });
+  });
+
+  it('no se puede tirar con un canto pendiente', () => {
+    const p = jugar(partidaCon([FUERTE, DEBIL]), truco(0));
+    expect(aplicar(p, tira(0, c(1, 'espada')))).toEqual({
+      ok: false,
+      error: 'Hay un canto esperando respuesta',
+    });
+  });
+});
+
+describe('envido', () => {
+  it('querido: gana el tanto más alto', () => {
+    let p = partidaCon([FUERTE, DEBIL]);
+    p = jugar(p, envido(0), quiero(1));
+    expect(p.mano.envido.resultado).toEqual({ querido: true, ganador: 1, puntos: 2, tantos: [28, 29] });
+    expect(p.puntos).toEqual([0, 2]);
+  });
+
+  it('empate: gana el más mano', () => {
+    let p = partidaCon([
+      [c(7, 'oro'), c(6, 'oro'), c(4, 'basto')], // 33, mano
+      [c(7, 'copa'), c(6, 'copa'), c(4, 'espada')], // 33
+    ]);
+    p = jugar(p, envido(1 - 1), quiero(1));
+    expect(p.mano.envido.resultado?.ganador).toBe(0);
+  });
+
+  it.each([
+    [['envido'], 2, 1],
+    [['envido', 'envido'], 4, 2],
+    [['realEnvido'], 3, 1],
+    [['envido', 'realEnvido'], 5, 2],
+    [['envido', 'envido', 'realEnvido'], 7, 4],
+  ] as const)('cadena %j vale %i querida y %i no querida', (cadena, siQuiere, siNo) => {
+    const cantar = (p: Partida) =>
+      cadena.reduce((acc, canto, i) => jugar(acc, envido(i % 2, canto)), p);
+    const respondeEquipo = cadena.length % 2; // responde el que no cantó último
+    const q = jugar(cantar(partidaCon([FUERTE, DEBIL])), quiero(respondeEquipo));
+    expect(q.mano.envido.resultado?.puntos).toBe(siQuiere);
+    const n = jugar(cantar(partidaCon([FUERTE, DEBIL])), noQuiero(respondeEquipo));
+    expect(n.mano.envido.resultado?.puntos).toBe(siNo);
+  });
+
+  it('falta envido vale lo que le falta al que va ganando', () => {
+    let p = partidaCon([FUERTE, DEBIL], { puntosParaGanar: 15 });
+    p.puntos = [10, 4];
+    p = jugar(p, envido(0, 'faltaEnvido'), quiero(1));
+    expect(p.mano.envido.resultado?.puntos).toBe(5);
+    expect(p.puntos).toEqual([10, 9]);
+  });
+
+  it('solo en la primera baza y antes de tirar', () => {
+    let p = partidaCon([FUERTE, DEBIL]);
+    p = jugar(p, tira(0, c(3, 'oro')));
+    expect(aplicar(p, envido(1)).ok).toBe(true);
+    p = jugar(p, tira(1, c(6, 'basto')));
+    expect(aplicar(p, envido(0)).ok).toBe(false);
+  });
+
+  it('el envido está primero', () => {
+    let p = partidaCon([FUERTE, DEBIL]);
+    p = jugar(p, truco(0), envido(1), quiero(0));
+    expect(p.mano.envido.resultado?.ganador).toBe(1);
+    // El truco sigue esperando respuesta
+    expect(p.mano.truco.pendiente?.nivel).toBe(1);
+    p = jugar(p, quiero(1));
+    expect(p.mano.truco.nivel).toBe(1);
+  });
+
+  it('después de querer el truco ya no hay envido', () => {
+    const p = jugar(partidaCon([FUERTE, DEBIL]), truco(0), quiero(1));
+    expect(aplicar(p, envido(0)).ok).toBe(false);
+  });
+});
+
+describe('mazo y fin de partida', () => {
+  it('irse al mazo da al rival lo que vale la mano', () => {
+    let p = partidaCon([FUERTE, DEBIL]);
+    p = jugar(p, truco(0), quiero(1), { tipo: 'irseAlMazo', jugador: 0 });
+    expect(p.puntos).toEqual([0, 2]);
+  });
+
+  it('la partida termina al llegar a los puntos', () => {
+    let p = partidaCon([FUERTE, DEBIL], { puntosParaGanar: 15 });
+    p.puntos = [14, 0];
+    p = jugar(p, truco(0), noQuiero(1));
+    expect(p.ganador).toBe(0);
+    expect(aplicar(p, { tipo: 'siguienteMano' }).ok).toBe(false);
+  });
+
+  it('si el envido gana la partida, la mano termina', () => {
+    let p = partidaCon([FUERTE, DEBIL], { puntosParaGanar: 15 });
+    p.puntos = [0, 13];
+    p = jugar(p, envido(0), quiero(1));
+    expect(p.ganador).toBe(1);
+    expect(p.mano.fin?.motivo).toBe('finPartida');
+  });
+});
+
+describe('cuatro jugadores', () => {
+  const manos = [
+    [c(1, 'espada'), c(4, 'oro'), c(5, 'oro')],
+    [c(3, 'copa'), c(4, 'copa'), c(5, 'copa')],
+    [c(2, 'oro'), c(6, 'oro'), c(6, 'copa')],
+    [c(1, 'basto'), c(4, 'basto'), c(5, 'basto')],
+  ];
+
+  it('juegan en orden y gana el equipo del que tiró la más alta', () => {
+    let p = partidaCon(manos);
+    p = jugar(p, tira(0, c(4, 'oro')), tira(1, c(3, 'copa')), tira(2, c(2, 'oro')), tira(3, c(4, 'basto')));
+    expect(p.mano.bazas[0]!.resultado).toBe(1);
+    expect(p.mano.turno).toBe(1);
+  });
+
+  it('cualquiera del equipo rival puede responder', () => {
+    const p = jugar(partidaCon(manos), truco(0));
+    expect(aplicar(p, quiero(3)).ok).toBe(true);
+    expect(aplicar(p, quiero(2)).ok).toBe(false);
+  });
+});
+
+describe('vista', () => {
+  it('no muestra las cartas de los demás', () => {
+    const p = partidaCon([FUERTE, DEBIL]);
+    const v = vistaDe(p, 1);
+    expect(v.miMano).toEqual(DEBIL);
+    expect(JSON.stringify(v)).not.toContain('"espada"');
+    expect(v.jugadores[0]!.cartasEnMano).toBe(3);
+  });
+
+  it('muestra qué puede hacer cada uno', () => {
+    const p = partidaCon([FUERTE, DEBIL]);
+    expect(vistaDe(p, 0).acciones).toMatchObject({
+      jugarCarta: true,
+      truco: 1,
+      envido: ['envido', 'realEnvido', 'faltaEnvido'],
+      responder: false,
+    });
+    expect(vistaDe(p, 1).acciones.jugarCarta).toBe(false);
+  });
+
+  it('la pantalla compartida no tiene mano ni acciones', () => {
+    const v = vistaDe(partidaCon([FUERTE, DEBIL]), null);
+    expect(v.miMano).toEqual([]);
+    expect(v.acciones.jugarCarta).toBe(false);
+  });
+});

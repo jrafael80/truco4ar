@@ -1,0 +1,449 @@
+// Estado de una partida y aplicación de acciones. Ver docs/REGLAS.md.
+
+import { mezclar } from './azar.ts';
+import { type Carta, crearMazo, mismaCarta, tanto, valorTruco } from './cartas.ts';
+
+export type Equipo = 0 | 1;
+export type CantoEnvido = 'envido' | 'realEnvido' | 'faltaEnvido';
+/** 0: sin truco, 1: truco, 2: retruco, 3: vale cuatro */
+export type NivelTruco = 0 | 1 | 2 | 3;
+
+export interface Config {
+  jugadores: 2 | 4;
+  puntosParaGanar: 15 | 30;
+}
+
+export interface Jugada {
+  jugador: number;
+  carta: Carta;
+}
+
+export interface Baza {
+  jugadas: Jugada[];
+  /** null mientras se juega */
+  resultado: Equipo | 'parda' | null;
+}
+
+export interface EstadoTruco {
+  /** Nivel querido (o 0 si no se cantó o no se quiso todavía). */
+  nivel: NivelTruco;
+  /** Equipo que quiso el último canto: es el único que puede subir. */
+  puedeSubir: Equipo | null;
+  /** Canto esperando respuesta. */
+  pendiente: { nivel: 1 | 2 | 3; equipo: Equipo; jugador: number } | null;
+}
+
+export interface ResultadoEnvido {
+  querido: boolean;
+  ganador: Equipo;
+  puntos: number;
+  /** Tanto de cada jugador (solo si se quiso). */
+  tantos: number[] | null;
+}
+
+export interface EstadoEnvido {
+  cadena: CantoEnvido[];
+  /** Equipo y jugador del último canto, si está esperando respuesta. */
+  pendiente: { equipo: Equipo; jugador: number } | null;
+  resultado: ResultadoEnvido | null;
+}
+
+export type Evento =
+  | { tipo: 'carta'; jugador: number; carta: Carta }
+  | { tipo: 'truco'; jugador: number; nivel: 1 | 2 | 3 }
+  | { tipo: 'envido'; jugador: number; canto: CantoEnvido }
+  | { tipo: 'respuesta'; jugador: number; quiero: boolean; a: 'truco' | 'envido' }
+  | { tipo: 'mazo'; jugador: number }
+  | { tipo: 'baza'; numero: number; resultado: Equipo | 'parda' }
+  | { tipo: 'envidoResuelto'; resultado: ResultadoEnvido }
+  | { tipo: 'finMano'; ganador: Equipo; puntos: number; motivo: MotivoFin };
+
+export type MotivoFin = 'bazas' | 'noQuiero' | 'mazo' | 'finPartida';
+
+export interface Mano {
+  numero: number;
+  reparte: number;
+  /** Jugador mano: el siguiente al que reparte. */
+  mano: number;
+  /** Cartas repartidas (para el tanto). */
+  repartidas: Carta[][];
+  /** Cartas que le quedan a cada jugador. */
+  enMano: Carta[][];
+  bazas: Baza[];
+  turno: number;
+  truco: EstadoTruco;
+  envido: EstadoEnvido;
+  fin: { ganador: Equipo; puntos: number; motivo: MotivoFin } | null;
+  eventos: Evento[];
+}
+
+export interface Partida {
+  config: Config;
+  nombres: string[];
+  puntos: [number, number];
+  ganador: Equipo | null;
+  mano: Mano;
+  /** Estado del generador aleatorio. */
+  azar: number;
+}
+
+export type Accion =
+  | { tipo: 'jugarCarta'; jugador: number; carta: Carta }
+  | { tipo: 'cantarTruco'; jugador: number }
+  | { tipo: 'cantarEnvido'; jugador: number; canto: CantoEnvido }
+  | { tipo: 'responder'; jugador: number; quiero: boolean }
+  | { tipo: 'irseAlMazo'; jugador: number }
+  | { tipo: 'siguienteMano' };
+
+export type Resultado = { ok: true; partida: Partida } | { ok: false; error: string };
+
+// ---------------------------------------------------------------- utilidades
+
+export function equipoDe(jugador: number): Equipo {
+  return (jugador % 2) as Equipo;
+}
+
+function otro(e: Equipo): Equipo {
+  return (1 - e) as Equipo;
+}
+
+function cantidad(p: Partida): number {
+  return p.config.jugadores;
+}
+
+function bazaActual(m: Mano): Baza {
+  return m.bazas[m.bazas.length - 1]!;
+}
+
+/** Jugadores en orden de juego empezando por el mano. */
+function ordenDesdeMano(p: Partida): number[] {
+  const n = cantidad(p);
+  return Array.from({ length: n }, (_, i) => (p.mano.mano + i) % n);
+}
+
+function jugoEnPrimera(m: Mano, jugador: number): boolean {
+  return m.bazas[0]!.jugadas.some((j) => j.jugador === jugador);
+}
+
+function valorMano(m: Mano): number {
+  return m.truco.nivel === 0 ? 1 : m.truco.nivel + 1;
+}
+
+// ---------------------------------------------------------------- creación
+
+export function crearPartida(config: Config, nombres: string[], semilla: number): Partida {
+  if (nombres.length !== config.jugadores) {
+    throw new Error(`Se esperaban ${config.jugadores} jugadores y hay ${nombres.length}`);
+  }
+  const p: Partida = {
+    config,
+    nombres: [...nombres],
+    puntos: [0, 0],
+    ganador: null,
+    azar: semilla >>> 0,
+    // se completa en repartir()
+    mano: undefined as unknown as Mano,
+  };
+  // El que reparte la primera mano es el último asiento: el asiento 0 es mano.
+  repartir(p, config.jugadores - 1, 1);
+  return p;
+}
+
+function repartir(p: Partida, reparte: number, numero: number): void {
+  const n = cantidad(p);
+  const [mazo, azar] = mezclar(crearMazo(), p.azar);
+  p.azar = azar;
+  const mano = (reparte + 1) % n;
+  const repartidas: Carta[][] = Array.from({ length: n }, () => []);
+  // Una carta por vez a cada jugador, empezando por el mano.
+  for (let vuelta = 0; vuelta < 3; vuelta++) {
+    for (let i = 0; i < n; i++) {
+      repartidas[(mano + i) % n]!.push(mazo[vuelta * n + i]!);
+    }
+  }
+  p.mano = {
+    numero,
+    reparte,
+    mano,
+    repartidas,
+    enMano: repartidas.map((c) => [...c]),
+    bazas: [{ jugadas: [], resultado: null }],
+    turno: mano,
+    truco: { nivel: 0, puedeSubir: null, pendiente: null },
+    envido: { cadena: [], pendiente: null, resultado: null },
+    fin: null,
+    eventos: [],
+  };
+}
+
+// ---------------------------------------------------------------- validación
+
+/** Devuelve un mensaje de error si la acción no vale, o null si vale. */
+export function validar(p: Partida, a: Accion): string | null {
+  const m = p.mano;
+  if (a.tipo === 'siguienteMano') {
+    if (p.ganador !== null) return 'La partida terminó';
+    if (!m.fin) return 'La mano todavía no terminó';
+    return null;
+  }
+  if (p.ganador !== null) return 'La partida terminó';
+  if (m.fin) return 'La mano terminó';
+  if (!Number.isInteger(a.jugador) || a.jugador < 0 || a.jugador >= cantidad(p)) {
+    return 'Jugador inválido';
+  }
+  const eq = equipoDe(a.jugador);
+  const hayCanto = m.truco.pendiente !== null || m.envido.pendiente !== null;
+
+  switch (a.tipo) {
+    case 'jugarCarta': {
+      if (hayCanto) return 'Hay un canto esperando respuesta';
+      if (m.turno !== a.jugador) return 'No es tu turno';
+      if (!m.enMano[a.jugador]!.some((c) => mismaCarta(c, a.carta))) return 'No tenés esa carta';
+      return null;
+    }
+    case 'irseAlMazo': {
+      if (hayCanto) return 'Hay un canto esperando respuesta';
+      if (m.turno !== a.jugador) return 'No es tu turno';
+      return null;
+    }
+    case 'cantarTruco': {
+      if (m.envido.pendiente) return 'Primero hay que responder el envido';
+      const pend = m.truco.pendiente;
+      if (pend) {
+        // Responder subiendo: lo hace el equipo que recibió el canto.
+        if (pend.equipo === eq) return 'Tu equipo ya cantó';
+        if (pend.nivel === 3) return 'No se puede subir más que vale cuatro';
+        return null;
+      }
+      if (m.turno !== a.jugador) return 'No es tu turno';
+      if (m.truco.nivel === 3) return 'Ya se cantó vale cuatro';
+      if (m.truco.nivel > 0 && m.truco.puedeSubir !== eq) return 'El quiero lo tiene el otro equipo';
+      return null;
+    }
+    case 'cantarEnvido': {
+      if (m.envido.resultado) return 'El envido ya se jugó';
+      if (m.bazas.length > 1) return 'El envido solo se canta en la primera';
+      if (jugoEnPrimera(m, a.jugador)) return 'Ya tiraste tu carta en la primera';
+      const env = m.envido;
+      if (env.pendiente) {
+        // Subir el envido: lo hace el equipo que lo recibió.
+        if (env.pendiente.equipo === eq) return 'Tu equipo ya cantó';
+        return puedeSeguirCadena(env.cadena, a.canto);
+      }
+      const pend = m.truco.pendiente;
+      if (pend) {
+        // El envido está primero: se puede contestar el truco con envido.
+        if (pend.equipo === eq) return 'Tu equipo cantó truco';
+        if (pend.nivel !== 1) return 'Ya no se puede cantar envido';
+        return null;
+      }
+      if (m.truco.nivel > 0) return 'Ya se quiso el truco';
+      if (m.turno !== a.jugador) return 'No es tu turno';
+      return null;
+    }
+    case 'responder': {
+      if (m.envido.pendiente) {
+        if (m.envido.pendiente.equipo === eq) return 'Le toca responder al otro equipo';
+        return null;
+      }
+      if (m.truco.pendiente) {
+        if (m.truco.pendiente.equipo === eq) return 'Le toca responder al otro equipo';
+        return null;
+      }
+      return 'No hay nada que responder';
+    }
+  }
+}
+
+function puedeSeguirCadena(cadena: CantoEnvido[], canto: CantoEnvido): string | null {
+  if (cadena.includes('faltaEnvido')) return 'Después de la falta no se puede subir';
+  if (canto === 'faltaEnvido') return null;
+  if (canto === 'realEnvido') {
+    return cadena.includes('realEnvido') ? 'Ya se cantó real envido' : null;
+  }
+  // canto === 'envido'
+  if (cadena.includes('realEnvido')) return 'Después de real envido no va envido';
+  if (cadena.filter((c) => c === 'envido').length >= 2) return 'Ya se cantó envido dos veces';
+  return null;
+}
+
+// ---------------------------------------------------------------- aplicación
+
+export function aplicar(partida: Partida, a: Accion): Resultado {
+  const error = validar(partida, a);
+  if (error) return { ok: false, error };
+  const p = structuredClone(partida);
+  const m = p.mano;
+
+  switch (a.tipo) {
+    case 'siguienteMano':
+      repartir(p, (m.reparte + 1) % cantidad(p), m.numero + 1);
+      break;
+
+    case 'jugarCarta':
+      jugarCarta(p, a.jugador, a.carta);
+      break;
+
+    case 'irseAlMazo':
+      m.eventos.push({ tipo: 'mazo', jugador: a.jugador });
+      terminarMano(p, otro(equipoDe(a.jugador)), valorMano(m), 'mazo');
+      break;
+
+    case 'cantarTruco': {
+      const eq = equipoDe(a.jugador);
+      const pend = m.truco.pendiente;
+      if (pend) {
+        // Subir equivale a querer lo anterior.
+        m.truco.nivel = pend.nivel;
+        m.truco.puedeSubir = eq;
+      }
+      const nivel = (m.truco.nivel + 1) as 1 | 2 | 3;
+      m.truco.pendiente = { nivel, equipo: eq, jugador: a.jugador };
+      m.eventos.push({ tipo: 'truco', jugador: a.jugador, nivel });
+      break;
+    }
+
+    case 'cantarEnvido':
+      m.envido.cadena.push(a.canto);
+      m.envido.pendiente = { equipo: equipoDe(a.jugador), jugador: a.jugador };
+      m.eventos.push({ tipo: 'envido', jugador: a.jugador, canto: a.canto });
+      break;
+
+    case 'responder':
+      if (m.envido.pendiente) {
+        m.eventos.push({ tipo: 'respuesta', jugador: a.jugador, quiero: a.quiero, a: 'envido' });
+        resolverEnvido(p, a.quiero);
+      } else {
+        const pend = m.truco.pendiente!;
+        m.eventos.push({ tipo: 'respuesta', jugador: a.jugador, quiero: a.quiero, a: 'truco' });
+        m.truco.pendiente = null;
+        if (a.quiero) {
+          m.truco.nivel = pend.nivel;
+          m.truco.puedeSubir = equipoDe(a.jugador);
+        } else {
+          // No querido: el que cantó se lleva lo que valía antes del canto.
+          terminarMano(p, pend.equipo, pend.nivel, 'noQuiero');
+        }
+      }
+      break;
+  }
+  return { ok: true, partida: p };
+}
+
+function jugarCarta(p: Partida, jugador: number, carta: Carta): void {
+  const m = p.mano;
+  const mano = m.enMano[jugador]!;
+  mano.splice(mano.findIndex((c) => mismaCarta(c, carta)), 1);
+  const baza = bazaActual(m);
+  baza.jugadas.push({ jugador, carta });
+  m.eventos.push({ tipo: 'carta', jugador, carta });
+
+  if (baza.jugadas.length < cantidad(p)) {
+    m.turno = (jugador + 1) % cantidad(p);
+    return;
+  }
+
+  // Baza completa
+  const { resultado, abre } = resolverBaza(baza);
+  baza.resultado = resultado;
+  m.eventos.push({ tipo: 'baza', numero: m.bazas.length, resultado });
+
+  const ganador = ganadorMano(
+    m.bazas.map((b) => b.resultado!),
+    equipoDe(m.mano),
+  );
+  if (ganador !== null) {
+    terminarMano(p, ganador, valorMano(m), 'bazas');
+    return;
+  }
+  m.bazas.push({ jugadas: [], resultado: null });
+  m.turno = abre;
+}
+
+/** Quién gana la baza y quién abre la siguiente. */
+export function resolverBaza(baza: Baza): { resultado: Equipo | 'parda'; abre: number } {
+  const max = Math.max(...baza.jugadas.map((j) => valorTruco(j.carta)));
+  const top = baza.jugadas.filter((j) => valorTruco(j.carta) === max);
+  const abre = top[0]!.jugador;
+  const equipos = new Set(top.map((j) => equipoDe(j.jugador)));
+  const resultado = equipos.size === 1 ? equipoDe(abre) : 'parda';
+  return { resultado, abre };
+}
+
+/** Ganador de la mano según los resultados de las bazas jugadas, o null si sigue. */
+export function ganadorMano(r: (Equipo | 'parda')[], equipoMano: Equipo): Equipo | null {
+  const ganadas = [0, 1].map((e) => r.filter((x) => x === e).length);
+  if (ganadas[0]! >= 2) return 0;
+  if (ganadas[1]! >= 2) return 1;
+  const [b1, b2, b3] = r;
+  if (b2 === undefined) return null;
+  if (b1 === 'parda') {
+    if (b2 !== 'parda') return b2;
+    if (b3 === undefined) return null;
+    return b3 === 'parda' ? equipoMano : b3;
+  }
+  // b1 lo ganó un equipo
+  if (b2 === 'parda') return b1!;
+  if (b3 === undefined) return null;
+  // Uno y uno: si la tercera es parda, gana el de la primera.
+  return b3 === 'parda' ? b1! : b3;
+}
+
+function puntosFalta(p: Partida): number {
+  return p.config.puntosParaGanar - Math.max(p.puntos[0], p.puntos[1]);
+}
+
+function valorCadena(p: Partida, cadena: CantoEnvido[]): number {
+  if (cadena.includes('faltaEnvido')) return puntosFalta(p);
+  return cadena.reduce((s, c) => s + (c === 'envido' ? 2 : 3), 0);
+}
+
+function resolverEnvido(p: Partida, quiero: boolean): void {
+  const m = p.mano;
+  const env = m.envido;
+  const cantor = env.pendiente!.equipo;
+  env.pendiente = null;
+
+  let resultado: ResultadoEnvido;
+  if (!quiero) {
+    const previa = env.cadena.slice(0, -1);
+    resultado = {
+      querido: false,
+      ganador: cantor,
+      puntos: previa.length === 0 ? 1 : valorCadena(p, previa),
+      tantos: null,
+    };
+  } else {
+    const tantos = m.repartidas.map(tanto);
+    const mejor = Math.max(...tantos);
+    // Empate: gana el más mano.
+    const ganadorJugador = ordenDesdeMano(p).find((j) => tantos[j] === mejor)!;
+    resultado = {
+      querido: true,
+      ganador: equipoDe(ganadorJugador),
+      puntos: valorCadena(p, env.cadena),
+      tantos,
+    };
+  }
+  env.resultado = resultado;
+  m.eventos.push({ tipo: 'envidoResuelto', resultado });
+  sumar(p, resultado.ganador, resultado.puntos);
+  if (p.ganador !== null) {
+    m.fin = { ganador: resultado.ganador, puntos: 0, motivo: 'finPartida' };
+    m.truco.pendiente = null;
+  }
+}
+
+function terminarMano(p: Partida, ganador: Equipo, puntos: number, motivo: MotivoFin): void {
+  const m = p.mano;
+  m.fin = { ganador, puntos, motivo };
+  m.eventos.push({ tipo: 'finMano', ganador, puntos, motivo });
+  sumar(p, ganador, puntos);
+}
+
+function sumar(p: Partida, equipo: Equipo, puntos: number): void {
+  p.puntos[equipo] += puntos;
+  if (p.ganador === null && p.puntos[equipo] >= p.config.puntosParaGanar) {
+    p.ganador = equipo;
+  }
+}
