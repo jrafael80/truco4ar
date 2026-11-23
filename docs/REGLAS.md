@@ -1,0 +1,109 @@
+# Reglas del truco argentino (las que implementa el motor)
+
+Donde hay variantes regionales, se indica cuál usamos.
+
+## Mazo
+
+Baraja española de 40 cartas (sin 8, 9 ni comodines): 1 a 7, sota (10), caballo (11) y rey (12) de espadas, bastos, oros y copas.
+
+## Jerarquía para el truco (de mayor a menor)
+
+1. 1 de espadas (ancho de espadas)
+2. 1 de bastos (ancho de bastos)
+3. 7 de espadas
+4. 7 de oros
+5. Los 3
+6. Los 2
+7. 1 de oros y 1 de copas (anchos falsos)
+8. Los 12
+9. Los 11
+10. Los 10
+11. 7 de bastos y 7 de copas
+12. Los 6
+13. Los 5
+14. Los 4
+
+Cartas del mismo nivel empatan (**parda**).
+
+## Reparto y turnos
+
+- 3 cartas a cada jugador. El que reparte rota cada mano.
+- **Mano:** el jugador siguiente al que reparte. Es el primero en jugar y gana los empates de envido.
+- Con 4 jugadores, equipos alternados: asientos 0 y 2 contra 1 y 3.
+
+## Bazas y quién gana la mano
+
+Una mano tiene hasta 3 bazas. En cada baza cada jugador tira una carta; gana la más alta. Si las más altas son de equipos distintos y empatan, la baza es **parda**. (Si empatan dos del mismo equipo, gana ese equipo.)
+
+Gana la mano el equipo que:
+
+- Gana 2 bazas.
+- Gana la primera y la segunda es parda.
+- Empata la primera (parda) y gana la segunda.
+- Si la primera y la segunda son pardas, gana la tercera.
+- Si cada uno ganó una y la tercera es parda, gana quien ganó **la primera**.
+- Si las tres son pardas, gana **el equipo del mano**.
+
+La baza siguiente la empieza quien ganó la anterior. Después de una parda, la empieza quien tiró primero la carta más alta.
+
+## Truco
+
+Valor de la mano: 1 punto si no se canta nada.
+
+| Canto | Si se quiere | Si no se quiere |
+|---|---|---|
+| Truco | 2 | 1 al que cantó |
+| Retruco | 3 | 2 al que cantó |
+| Vale cuatro | 4 | 3 al que cantó |
+
+- Se canta en el propio turno, antes de tirar la carta.
+- Responde el equipo contrario: **quiero**, **no quiero**, o **subir** (retruco/vale cuatro), lo que equivale a querer y subir.
+- Una vez querido, solo puede subir el equipo que **quiso** (el que "tiene el quiero").
+- Si no se quiere, la mano termina y el que cantó suma lo indicado.
+
+## Envido
+
+Se juega solo en la **primera baza**, antes de que el jugador que canta tire su carta.
+
+### Tanto de una mano
+
+- Dos o tres cartas del mismo palo: 20 + la suma de las **dos mayores** de ese palo.
+- Sin cartas del mismo palo: la carta más alta.
+- Sota, caballo y rey valen **0** para el tanto.
+
+Ejemplos: 7 y 6 de espadas = 33. Rey y 5 de oros = 25. Rey, caballo y sota de bastos = 20. 7 de oros, 4 de copas, rey de espadas = 7.
+
+### Cantos
+
+| Cadena | Si se quiere | Si no se quiere |
+|---|---|---|
+| Envido | 2 | 1 |
+| Envido + Envido | 4 | 2 |
+| Real envido | 3 | 1 |
+| Envido + Real envido | 5 | 2 |
+| Envido + Envido + Real envido | 7 | 4 |
+| Falta envido (después de cualquier cadena) | La falta | Lo acumulado antes (mínimo 1) |
+
+- Después de envido se puede subir con otro envido (una sola vez), real envido o falta envido. Después de real envido, solo falta envido.
+- **Quién gana:** el tanto más alto entre todos los jugadores. **Empate: gana el más mano** (el más cercano al mano en el orden de juego).
+- **Falta envido:** vale lo que le falta al equipo que va ganando para llegar al final de la partida.
+- Los tantos se muestran automáticamente cuando se quiere (sin el "son buenas").
+
+### El envido está primero
+
+Si en la primera baza se canta truco y el equipo rival todavía no jugó el envido, puede contestar con un envido antes de responder al truco. Se resuelve el envido y después se responde el truco.
+
+## Irse al mazo
+
+El jugador en turno puede irse al mazo: su equipo abandona la mano y el rival suma lo que valía la mano en ese momento (1, o el truco querido). Con 4 jugadores se va todo el equipo.
+
+## Fin de la partida
+
+Gana el primer equipo que llega a 15 o 30 (se elige al crear la mesa). Los puntos se suman en el orden en que se ganan (el envido antes que la mano), y la partida termina apenas un equipo llega.
+
+## Para más adelante
+
+- **Flor** (opcional por mesa): tres cartas del mismo palo; flor, contraflor y contraflor al resto.
+- Pagar el envido al irse al mazo en primera sin haberlo cantado.
+- Malas y buenas para la falta envido.
+- 6 jugadores.
