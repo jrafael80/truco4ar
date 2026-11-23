@@ -273,6 +273,18 @@ describe('cuatro jugadores', () => {
   });
 });
 
+describe('acciones mal formadas (llegan de la red)', () => {
+  it.each([
+    [{ tipo: 'jugarCarta', jugador: 0 }, 'Carta inválida'],
+    [{ tipo: 'cantarEnvido', jugador: 0, canto: 'flor' }, 'Canto inválido'],
+    [{ tipo: 'responder', jugador: 1 }, 'Respuesta inválida'],
+    [{ tipo: 'hacerTrampa', jugador: 0 }, 'Acción desconocida'],
+    [{ tipo: 'irseAlMazo', jugador: 7 }, 'Jugador inválido'],
+  ])('%j → %s', (accion, error) => {
+    expect(aplicar(partidaCon([FUERTE, DEBIL]), accion as unknown as Accion)).toEqual({ ok: false, error });
+  });
+});
+
 describe('vista', () => {
   it('no muestra las cartas de los demás', () => {
     const p = partidaCon([FUERTE, DEBIL]);

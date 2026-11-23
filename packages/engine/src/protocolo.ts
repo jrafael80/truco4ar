@@ -1,0 +1,35 @@
+// Mensajes entre el servidor y la web. Solo tipos.
+
+import type { Accion, Config } from './partida.ts';
+import type { Vista } from './vista.ts';
+
+/** Lo que el servidor le manda a cada cliente (mensaje "mesa") cada vez que algo cambia. */
+export interface InfoMesa {
+  codigo: string;
+  config: Config;
+  /** Un lugar por asiento; null si está libre. */
+  asientos: ({ nombre: string; conectado: boolean } | null)[];
+  /** Mi asiento, o null si miro (pantalla compartida). */
+  yo: number | null;
+  soyAnfitrion: boolean;
+  /** null mientras se espera a los jugadores. */
+  vista: Vista | null;
+}
+
+/** Opciones al crear una mesa. */
+export interface OpcionesMesa {
+  jugadores: Config['jugadores'];
+  puntos: Config['puntosParaGanar'];
+}
+
+/** Opciones al entrar a una mesa. */
+export interface OpcionesUnirse {
+  nombre: string;
+}
+
+/** Acción que manda un jugador: el servidor completa quién la hace. */
+export type AccionCliente = Accion extends infer A
+  ? A extends { jugador: number }
+    ? Omit<A, 'jugador'>
+    : A
+  : never;

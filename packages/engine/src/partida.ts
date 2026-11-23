@@ -5,6 +5,7 @@ import { type Carta, crearMazo, mismaCarta, tanto, valorTruco } from './cartas.t
 
 export type Equipo = 0 | 1;
 export type CantoEnvido = 'envido' | 'realEnvido' | 'faltaEnvido';
+export const CANTOS_ENVIDO: readonly CantoEnvido[] = ['envido', 'realEnvido', 'faltaEnvido'];
 /** 0: sin truco, 1: truco, 2: retruco, 3: vale cuatro */
 export type NivelTruco = 0 | 1 | 2 | 3;
 
@@ -188,6 +189,9 @@ export function validar(p: Partida, a: Accion): string | null {
   }
   if (p.ganador !== null) return 'La partida terminó';
   if (m.fin) return 'La mano terminó';
+  if (!['jugarCarta', 'cantarTruco', 'cantarEnvido', 'responder', 'irseAlMazo'].includes(a.tipo)) {
+    return 'Acción desconocida';
+  }
   if (!Number.isInteger(a.jugador) || a.jugador < 0 || a.jugador >= cantidad(p)) {
     return 'Jugador inválido';
   }
@@ -196,6 +200,7 @@ export function validar(p: Partida, a: Accion): string | null {
 
   switch (a.tipo) {
     case 'jugarCarta': {
+      if (typeof a.carta !== 'object' || a.carta === null) return 'Carta inválida';
       if (hayCanto) return 'Hay un canto esperando respuesta';
       if (m.turno !== a.jugador) return 'No es tu turno';
       if (!m.enMano[a.jugador]!.some((c) => mismaCarta(c, a.carta))) return 'No tenés esa carta';
@@ -221,6 +226,7 @@ export function validar(p: Partida, a: Accion): string | null {
       return null;
     }
     case 'cantarEnvido': {
+      if (!CANTOS_ENVIDO.includes(a.canto)) return 'Canto inválido';
       if (m.envido.resultado) return 'El envido ya se jugó';
       if (m.bazas.length > 1) return 'El envido solo se canta en la primera';
       if (jugoEnPrimera(m, a.jugador)) return 'Ya tiraste tu carta en la primera';
@@ -242,6 +248,7 @@ export function validar(p: Partida, a: Accion): string | null {
       return null;
     }
     case 'responder': {
+      if (typeof a.quiero !== 'boolean') return 'Respuesta inválida';
       if (m.envido.pendiente) {
         if (m.envido.pendiente.equipo === eq) return 'Le toca responder al otro equipo';
         return null;
