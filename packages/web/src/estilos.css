@@ -1,0 +1,682 @@
+/* Estilos de las pantallas. Colores y medidas: solo variables de tema.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--pano);
+  background-image: radial-gradient(ellipse at 50% 30%, var(--pano-claro) 0%, var(--pano) 55%, var(--pano-hondo) 100%);
+  background-attachment: fixed;
+  color: var(--texto);
+  font-family: var(--letra);
+  font-size: var(--t-1);
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--oro);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- Piezas comunes ---------- */
+
+.titulo-cartel {
+  font-family: var(--letra-cartel);
+  font-weight: 400;
+  font-size: var(--t-5);
+  line-height: 1;
+  margin: 0;
+  color: var(--naipe);
+  text-shadow: 0 3px 0 var(--pano-hondo);
+}
+
+.subtitulo {
+  font-size: var(--t-2);
+  margin: 0 0 var(--esp-3);
+}
+
+.panel {
+  background: var(--pano-hondo);
+  border-radius: 18px;
+  padding: var(--esp-5) var(--esp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+
+.boton {
+  min-height: var(--toque);
+  padding: 0 var(--esp-4);
+  border-radius: var(--radio-boton);
+  border: 2px solid var(--naipe);
+  background: transparent;
+  color: var(--naipe);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.boton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.boton-principal {
+  background: var(--oro);
+  border-color: var(--oro);
+  color: var(--tinta);
+}
+
+.boton-canto {
+  background: var(--copa);
+  border-color: var(--copa);
+  font-family: var(--letra-cartel);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.boton-envido {
+  background: var(--espada);
+  border-color: var(--espada);
+}
+
+.boton-tenue {
+  border-color: transparent;
+  color: var(--texto-suave);
+  text-decoration: underline;
+}
+
+.boton-texto {
+  background: none;
+  border: none;
+  color: var(--texto-suave);
+  text-decoration: underline;
+  min-height: var(--toque);
+  cursor: pointer;
+}
+
+.nota {
+  color: var(--texto-suave);
+  margin: 0;
+}
+
+.aviso-error {
+  margin: 0;
+  color: var(--naipe);
+  background: var(--copa);
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: 10px;
+}
+
+.marca-equipo {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: var(--esp-2);
+  vertical-align: middle;
+}
+
+.equipo-0 {
+  background: var(--oro);
+}
+
+.equipo-1 {
+  background: var(--naipe);
+}
+
+.banda-aviso {
+  position: fixed;
+  left: var(--esp-4);
+  right: var(--esp-4);
+  top: calc(env(safe-area-inset-top) + var(--esp-3));
+  background: var(--tinta);
+  color: var(--naipe);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: 12px;
+  text-align: center;
+  z-index: 30;
+}
+
+.banda-error {
+  background: var(--copa);
+}
+
+.cargando {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  color: var(--texto-suave);
+}
+
+/* ---------- Inicio ---------- */
+
+.inicio,
+.espera {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: var(--esp-6) var(--esp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-5);
+}
+
+.inicio-cabeza {
+  text-align: center;
+}
+
+.inicio-palos {
+  display: flex;
+  justify-content: center;
+  gap: var(--esp-2);
+  margin-bottom: var(--esp-3);
+}
+
+.inicio .titulo-cartel {
+  font-size: 4.5rem;
+}
+
+.inicio-bajada {
+  color: var(--texto-suave);
+  margin: var(--esp-3) 0 0;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  font-weight: 700;
+}
+
+.campo input {
+  min-height: var(--toque);
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: var(--naipe);
+  color: var(--tinta);
+  padding: 0 var(--esp-3);
+  font-weight: 400;
+}
+
+.input-codigo {
+  font-family: var(--letra-cartel);
+  font-size: var(--t-3);
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
+.pestanas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--pano);
+  border-radius: var(--radio-boton);
+  padding: 4px;
+}
+
+.pestanas button {
+  min-height: 44px;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--texto-suave);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pestanas button[aria-selected='true'] {
+  background: var(--naipe);
+  color: var(--tinta);
+}
+
+.opciones {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-2);
+}
+
+.opciones legend {
+  font-weight: 700;
+  margin-bottom: var(--esp-2);
+}
+
+.opcion {
+  min-height: var(--toque);
+  border-radius: 12px;
+  border: 2px solid var(--pano-claro);
+  background: transparent;
+  color: var(--naipe);
+  cursor: pointer;
+}
+
+.opcion[aria-pressed='true'] {
+  border-color: var(--oro);
+  background: var(--pano);
+  font-weight: 700;
+}
+
+/* ---------- Sala de espera ---------- */
+
+.espera-codigo {
+  align-items: center;
+  text-align: center;
+}
+
+.espera-codigo p {
+  margin: 0;
+}
+
+.codigo-grande {
+  font-family: var(--letra-cartel);
+  font-size: var(--t-5);
+  letter-spacing: 0.15em;
+  line-height: 1;
+}
+
+.qr {
+  background: var(--naipe);
+  border-radius: 14px;
+  padding: var(--esp-2);
+  line-height: 0;
+}
+
+.asientos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+
+.asientos li {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-height: var(--toque);
+  padding: 0 var(--esp-3);
+  background: var(--pano);
+  border-radius: 12px;
+}
+
+.asiento-nombre {
+  flex: 1;
+  font-weight: 700;
+}
+
+.asiento-libre .asiento-nombre {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.asiento-equipo,
+.asiento-estado {
+  color: var(--texto-suave);
+  font-size: var(--t-0);
+}
+
+/* ---------- Mesa ---------- */
+
+.mesa {
+  max-width: 520px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  padding: calc(env(safe-area-inset-top) + var(--esp-3)) var(--esp-3) calc(env(safe-area-inset-bottom) + var(--esp-3));
+}
+
+.marcador {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  background: var(--pano-hondo);
+  border-radius: 14px;
+  padding: var(--esp-2) var(--esp-4);
+}
+
+.tanteador {
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-2);
+}
+
+.tanteador:last-child {
+  justify-content: flex-end;
+}
+
+.tanteador strong {
+  font-family: var(--letra-cartel);
+  font-weight: 400;
+  font-size: var(--t-4);
+  line-height: 1.1;
+}
+
+.a-cuanto {
+  color: var(--texto-suave);
+  font-size: var(--t-0);
+}
+
+.rivales {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  justify-content: center;
+}
+
+.rival {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-1);
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: 12px;
+  border: 2px solid transparent;
+}
+
+.rival-turno {
+  border-color: var(--oro);
+}
+
+.rival-nombre {
+  font-weight: 700;
+}
+
+.rival-cartas {
+  display: flex;
+  gap: 3px;
+}
+
+.pano {
+  position: relative;
+  flex: 1;
+  min-height: 210px;
+  border-radius: 20px;
+  border: 2px solid var(--pano-claro);
+  padding: var(--esp-3) var(--esp-2);
+}
+
+.bazas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--esp-2);
+  height: 100%;
+}
+
+.baza {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.baza-numero {
+  color: var(--texto-suave);
+  font-size: var(--t-0);
+}
+
+.baza-cartas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  align-items: center;
+}
+
+.jugada {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.jugada figcaption {
+  font-size: 0.75rem;
+  color: var(--texto-suave);
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.baza-resultado {
+  font-size: var(--t-0);
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+
+.baza-nuestra {
+  color: var(--oro);
+}
+
+/* El sello del canto: lo memorable de la pantalla. */
+.sello {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: sellar 280ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.sello-texto {
+  font-family: var(--letra-cartel);
+  font-size: clamp(2.2rem, 11vw, 3.6rem);
+  line-height: 1;
+  color: var(--naipe);
+  background: var(--copa);
+  padding: var(--esp-3) var(--esp-4);
+  border-radius: 8px;
+  transform: rotate(-6deg);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+  text-align: center;
+}
+
+.sello-envido .sello-texto {
+  background: var(--espada);
+}
+
+.sello-quien {
+  font-weight: 700;
+  background: var(--tinta);
+  padding: 2px var(--esp-2);
+  border-radius: 6px;
+  margin-bottom: var(--esp-2);
+  transform: rotate(-6deg);
+}
+
+@keyframes sellar {
+  from {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.estado {
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  font-size: var(--t-2);
+  min-height: 1.5em;
+}
+
+.eventos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  color: var(--texto-suave);
+  font-size: var(--t-0);
+}
+
+/* ---------- Cartas ---------- */
+
+.carta {
+  position: relative;
+  width: 92px;
+  height: 138px;
+  border-radius: var(--radio-carta);
+  background: var(--naipe);
+  color: var(--tinta);
+  box-shadow: var(--sombra-carta);
+  display: grid;
+  place-items: center;
+  border: none;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.carta-numero {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-family: var(--letra-cartel);
+  font-size: var(--t-3);
+  line-height: 1;
+}
+
+.carta-numero-abajo {
+  top: auto;
+  left: auto;
+  bottom: 6px;
+  right: 8px;
+  transform: rotate(180deg);
+}
+
+.carta-chica {
+  width: 52px;
+  height: 78px;
+  border-radius: 7px;
+}
+
+.carta-chica .carta-numero {
+  font-size: var(--t-1);
+  top: 4px;
+  left: 5px;
+}
+
+.carta-chica .carta-numero-abajo {
+  display: none;
+}
+
+.carta-boton {
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.carta-boton:not(:disabled):active {
+  transform: translateY(-10px);
+}
+
+.carta-boton:disabled {
+  cursor: default;
+}
+
+.carta-dorso {
+  background: repeating-linear-gradient(45deg, var(--copa) 0 5px, #a8261f 5px 10px);
+  border: 3px solid var(--naipe);
+}
+
+.carta-mini {
+  width: 20px;
+  height: 30px;
+  border-radius: 4px;
+  border-width: 2px;
+  box-shadow: none;
+}
+
+.mi-mano {
+  display: flex;
+  justify-content: center;
+  gap: var(--esp-3);
+  padding-top: var(--esp-2);
+}
+
+/* Si no es mi turno, la mano se ve apagada pero legible. */
+.mi-mano .carta-boton:disabled {
+  filter: saturate(0.6) brightness(0.92);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  justify-content: center;
+  min-height: var(--toque);
+}
+
+.acciones .boton {
+  flex: 1 1 30%;
+}
+
+/* ---------- Carteles de fin ---------- */
+
+/* Abajo, sobre la mano: la mesa queda a la vista para ver cómo terminó. */
+.cartel-fin {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 45%, rgba(10, 30, 22, 0.85) 75%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--esp-4) var(--esp-3) calc(env(safe-area-inset-bottom) + var(--esp-4));
+  z-index: 20;
+}
+
+.cartel-fin .panel {
+  width: min(420px, 100%);
+  text-align: center;
+  border: 2px solid var(--pano-claro);
+}
+
+.cartel-fin p {
+  margin: 0;
+}
+
+.cartel-titulo {
+  font-size: var(--t-2);
+  font-weight: 700;
+}
+
+.cartel-ganador {
+  font-size: var(--t-5);
+}

@@ -1,0 +1,209 @@
+import type { Room } from '@colyseus/sdk';
+import type { AccionCliente, Baza, Equipo, InfoMesa, Vista } from '@truco/engine';
+import { Carta, Dorso } from './Carta.tsx';
+import { CANTO_TRUCO, NOMBRE_ENVIDO, NOMBRE_TRUCO, textoEnvido, textoEvento, textoFinMano } from './textos.ts';
+
+export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
+  const v = info.vista!;
+  const yo = info.yo;
+  const miEquipo: Equipo = yo === null ? 0 : ((yo % 2) as Equipo);
+  const enviar = (a: AccionCliente) => room.send('accion', a);
+  const a = v.acciones;
+  const m = v.mano;
+
+  const otros = v.jugadores.map((j, i) => ({ ...j, i })).filter((j) => j.i !== yo);
+  const sello = selloActual(v);
+  const eventos = m.eventos
+    .map((e) => textoEvento(e, v))
+    .filter((t): t is string => t !== null)
+    .slice(-3);
+
+  return (
+    <main className="mesa">
+      <header className="marcador" aria-label="Puntaje">
+        <div className="tanteador">
+          <span>Nosotros</span>
+          <strong>{v.puntos[miEquipo]}</strong>
+        </div>
+        <div className="a-cuanto">a {v.config.puntosParaGanar}</div>
+        <div className="tanteador">
+          <span>Ellos</span>
+          <strong>{v.puntos[(1 - miEquipo) as Equipo]}</strong>
+        </div>
+      </header>
+
+      <ul className="rivales">
+        {otros.map((j) => (
+          <li key={j.i} className={`rival ${m.turno === j.i && !m.fin ? 'rival-turno' : ''}`}>
+            <span className="rival-nombre">
+              <span className={`marca-equipo equipo-${j.equipo}`} aria-hidden />
+              {j.nombre}
+              {j.equipo === miEquipo && ' (compañero)'}
+            </span>
+            <span className="rival-cartas" aria-label={`${j.cartasEnMano} cartas`}>
+              {Array.from({ length: j.cartasEnMano }, (_, k) => (
+                <Dorso key={k} />
+              ))}
+            </span>
+            {info.asientos[j.i] && !info.asientos[j.i]!.conectado && <span className="asiento-estado">sin conexión</span>}
+          </li>
+        ))}
+      </ul>
+
+      <section className="pano" aria-label="Mesa">
+        <div className="bazas">
+          {[0, 1, 2].map((i) => (
+            <ColumnaBaza key={i} numero={i + 1} baza={m.bazas[i]} v={v} miEquipo={miEquipo} />
+          ))}
+        </div>
+        {sello && (
+          <div className={`sello sello-${sello.tipo}`} role="status" key={sello.clave}>
+            <span className="sello-quien">{sello.quien}</span>
+            <span className="sello-texto">{sello.texto}</span>
+          </div>
+        )}
+      </section>
+
+      <p className="estado" role="status">
+        {textoEstado(v, yo)}
+      </p>
+      {eventos.length > 0 && (
+        <ul className="eventos" aria-label="Últimas jugadas">
+          {eventos.map((t, i) => (
+            <li key={`${m.numero}-${m.eventos.length}-${i}`}>{t}</li>
+          ))}
+        </ul>
+      )}
+
+      <section className="mi-mano" aria-label="Tus cartas">
+        {v.miMano.map((c) => (
+          <Carta
+            key={`${c.numero}-${c.palo}`}
+            carta={c}
+            onClick={() => enviar({ tipo: 'jugarCarta', carta: c })}
+            deshabilitada={!a.jugarCarta}
+          />
+        ))}
+      </section>
+
+      <nav className="acciones" aria-label="Acciones">
+        {a.responder && (
+          <>
+            <button className="boton boton-principal" onClick={() => enviar({ tipo: 'responder', quiero: true })}>
+              Quiero
+            </button>
+            <button className="boton" onClick={() => enviar({ tipo: 'responder', quiero: false })}>
+              No quiero
+            </button>
+          </>
+        )}
+        {a.truco && (
+          <button className="boton boton-canto" onClick={() => enviar({ tipo: 'cantarTruco' })}>
+            {NOMBRE_TRUCO[a.truco]}
+          </button>
+        )}
+        {a.envido.map((canto) => (
+          <button key={canto} className="boton boton-envido" onClick={() => enviar({ tipo: 'cantarEnvido', canto })}>
+            {NOMBRE_ENVIDO[canto]}
+          </button>
+        ))}
+        {a.irseAlMazo && (
+          <button className="boton boton-tenue" onClick={() => enviar({ tipo: 'irseAlMazo' })}>
+            Me voy al mazo
+          </button>
+        )}
+      </nav>
+
+      {m.fin && v.ganador === null && (
+        <div className="cartel-fin" role="dialog" aria-label="Fin de la mano">
+          <div className="panel">
+            <p className="cartel-titulo">{textoFinMano(v, miEquipo)}</p>
+            {textoEnvido(v, miEquipo) && <p>{textoEnvido(v, miEquipo)}</p>}
+            {a.siguienteMano && (
+              <button className="boton boton-principal" onClick={() => enviar({ tipo: 'siguienteMano' })}>
+                Siguiente mano
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {v.ganador !== null && (
+        <div className="cartel-fin" role="dialog" aria-label="Fin de la partida">
+          <div className="panel">
+            <p className="titulo-cartel cartel-ganador">{v.ganador === miEquipo ? '¡Ganamos!' : 'Ganaron ellos'}</p>
+            <p>
+              {v.puntos[miEquipo]} a {v.puntos[(1 - miEquipo) as Equipo]}
+            </p>
+            {textoEnvido(v, miEquipo) && <p>{textoEnvido(v, miEquipo)}</p>}
+            {info.soyAnfitrion ? (
+              <button className="boton boton-principal" onClick={() => room.send('empezar')}>
+                Jugar otra
+              </button>
+            ) : (
+              <p className="nota">Quien creó la mesa puede empezar otra.</p>
+            )}
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function ColumnaBaza({ numero, baza, v, miEquipo }: { numero: number; baza?: Baza; v: Vista; miEquipo: Equipo }) {
+  const resultado =
+    baza?.resultado == null
+      ? ''
+      : baza.resultado === 'parda'
+        ? 'Parda'
+        : baza.resultado === miEquipo
+          ? 'Nuestra'
+          : 'De ellos';
+  return (
+    <div className="baza">
+      <span className="baza-numero">{numero}ª</span>
+      <div className="baza-cartas">
+        {baza?.jugadas.map((j) => (
+          <figure key={j.jugador} className="jugada">
+            <Carta carta={j.carta} chica />
+            <figcaption>{v.jugadores[j.jugador]?.nombre}</figcaption>
+          </figure>
+        ))}
+      </div>
+      {resultado && <span className={`baza-resultado ${resultado === 'Nuestra' ? 'baza-nuestra' : ''}`}>{resultado}</span>}
+    </div>
+  );
+}
+
+function selloActual(v: Vista): { tipo: string; texto: string; quien: string; clave: string } | null {
+  const m = v.mano;
+  const nombre = (j: number) => v.jugadores[j]?.nombre ?? '';
+  if (m.envido.pendiente) {
+    const ultimo = m.envido.cadena[m.envido.cadena.length - 1]!;
+    return {
+      tipo: 'envido',
+      texto: `¡${NOMBRE_ENVIDO[ultimo]}!`,
+      quien: nombre(m.envido.pendiente.jugador),
+      clave: `e${m.envido.cadena.length}`,
+    };
+  }
+  if (m.truco.pendiente) {
+    return {
+      tipo: 'truco',
+      texto: CANTO_TRUCO[m.truco.pendiente.nivel],
+      quien: nombre(m.truco.pendiente.jugador),
+      clave: `t${m.truco.pendiente.nivel}`,
+    };
+  }
+  return null;
+}
+
+function textoEstado(v: Vista, yo: number | null): string {
+  const m = v.mano;
+  if (v.ganador !== null || m.fin) return '';
+  if (m.truco.pendiente || m.envido.pendiente) {
+    return v.acciones.responder ? 'Te cantaron: ¿querés?' : 'Esperando la respuesta';
+  }
+  if (m.turno === yo) return 'Te toca';
+  return `Juega ${v.jugadores[m.turno]?.nombre}`;
+}

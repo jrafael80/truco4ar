@@ -12,7 +12,10 @@
     "typecheck": "tsc -p packages/engine && tsc -p packages/server && tsc -p packages/web",
     "dev": "npm run dev --workspace @truco/server & npm run dev --workspace @truco/web",
     "build": "npm run build --workspace @truco/web",
-    "start": "npm start --workspace @truco/server"
+    "start": "npm start --workspace @truco/server",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "verificar": "npm test && npm run typecheck && npm run build && npm run e2e",
+    "servir": "npm run build && npm start"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

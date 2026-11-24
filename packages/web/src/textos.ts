@@ -1,0 +1,64 @@
+import type { CantoEnvido, Carta, Evento, MotivoFin, Vista } from '@truco/engine';
+import { nombreCarta } from '@truco/engine';
+
+/** "el 4 de espadas", "la sota de copas". */
+function conArticulo(c: Carta): string {
+  return `${c.numero === 10 ? 'la' : 'el'} ${nombreCarta(c)}`;
+}
+
+export const NOMBRE_TRUCO = { 1: 'Truco', 2: 'Retruco', 3: 'Vale cuatro' } as const;
+export const CANTO_TRUCO = { 1: '¡Truco!', 2: '¡Quiero retruco!', 3: '¡Quiero vale cuatro!' } as const;
+
+export const NOMBRE_ENVIDO: Record<CantoEnvido, string> = {
+  envido: 'Envido',
+  realEnvido: 'Real envido',
+  faltaEnvido: 'Falta envido',
+};
+
+const MOTIVO: Record<MotivoFin, string> = {
+  bazas: 'por las bazas',
+  noQuiero: 'porque no se quiso',
+  mazo: 'porque se fueron al mazo',
+  finPartida: 'y con eso termina la partida',
+};
+
+export function textoEvento(e: Evento, v: Vista): string | null {
+  const n = (j: number) => v.jugadores[j]?.nombre ?? '?';
+  switch (e.tipo) {
+    case 'carta':
+      return `${n(e.jugador)} tiró ${conArticulo(e.carta)}`;
+    case 'truco':
+      return `${n(e.jugador)}: ${CANTO_TRUCO[e.nivel]}`;
+    case 'envido':
+      return `${n(e.jugador)}: ¡${NOMBRE_ENVIDO[e.canto]}!`;
+    case 'respuesta':
+      return `${n(e.jugador)}: ${e.quiero ? '¡Quiero!' : 'No quiero'}`;
+    case 'mazo':
+      return `${n(e.jugador)} se fue al mazo`;
+    case 'envidoResuelto':
+      return null;
+    case 'baza':
+      return null;
+    case 'finMano':
+      return null;
+  }
+}
+
+export function textoFinMano(v: Vista, miEquipo: 0 | 1): string {
+  const fin = v.mano.fin;
+  if (!fin) return '';
+  const quien = fin.ganador === miEquipo ? 'Ganamos' : 'Ganaron ellos';
+  if (fin.motivo === 'finPartida') return `${quien} el envido ${MOTIVO.finPartida}`;
+  const puntos = fin.puntos === 1 ? '1 punto' : `${fin.puntos} puntos`;
+  return `${quien} la mano: ${puntos} ${MOTIVO[fin.motivo]}`;
+}
+
+export function textoEnvido(v: Vista, miEquipo: 0 | 1): string | null {
+  const r = v.mano.envido.resultado;
+  if (!r) return null;
+  const quien = r.ganador === miEquipo ? 'Ganamos' : 'Ganaron ellos';
+  const puntos = r.puntos === 1 ? '1 punto' : `${r.puntos} puntos`;
+  if (!r.querido) return `Envido no querido: ${quien.toLowerCase()} ${puntos}`;
+  const tantos = r.tantos!.map((t, j) => `${v.jugadores[j]?.nombre} ${t}`).join(', ');
+  return `Envido: ${quien.toLowerCase()} ${puntos} (${tantos})`;
+}
