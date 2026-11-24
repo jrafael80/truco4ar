@@ -7,12 +7,15 @@ Bitácora del proyecto. Lo de arriba es lo que viene; lo tildado ya está hecho.
 - [x] Diseño del juego y reglas documentadas
 - [x] Motor de reglas: cartas, bazas, truco, envido, mazo, fin de partida (50 tests)
 - [x] Herramientas: skills de diseño y de pruebas, Playwright con Chromium, forma de trabajo en `CLAUDE.md`
-- [ ] Servidor Colyseus: crear mesa con código corto, sentarse, empezar, acciones, reconexión
-- [ ] Web: inicio, sala de espera con QR, mesa de juego
-- [ ] Prueba en navegador: dos jugadores juegan una mano completa
-- [ ] Dirección visual propia (paleta, tipografía, cartas)
-- [ ] Levantarlo local para probar desde el celular
+- [x] Servidor Colyseus: crear mesa con código corto, sentarse, empezar, acciones, reconexión
+- [x] Web: inicio, sala de espera con QR, mesa de juego
+- [x] Prueba en navegador: dos jugadores juegan una mano completa (más recarga y código inexistente)
+- [x] Dirección visual propia, primera versión (`docs/DISENO_VISUAL.md`)
+- [x] Levantarlo local para probar desde el celular (Tailscale, puerto 8443)
 - [ ] Cuatro jugadores probados de punta a punta
+- [ ] Prueba en navegador de envido y de una partida entera hasta 15
+- [ ] Ajustes del primer uso real en el celular
+- [ ] Dibujo del basto más reconocible
 
 ## Fase 2
 
