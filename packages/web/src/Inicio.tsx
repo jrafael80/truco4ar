@@ -89,17 +89,17 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
               <Opcion valor={30} actual={puntos} cambiar={setPuntos} texto="30 puntos" />
             </fieldset>
             <fieldset className="opciones">
-              <legend>Los cantos</legend>
+              <legend>Modo de juego</legend>
               <button type="button" className="opcion" aria-pressed={cantos === 'voz'} onClick={() => setCantos('voz')}>
-                A viva voz
+                Puntos declarados
               </button>
               <button type="button" className="opcion" aria-pressed={cantos === 'sistema'} onClick={() => setCantos('sistema')}>
-                Con botones
+                Canto declarado
               </button>
               <p className="nota opciones-nota">
                 {cantos === 'voz'
-                  ? 'Se canta en voz alta y al final de cada mano se anotan los puntos.'
-                  : 'Cada canto se toca en el celular y el sistema lleva la cuenta.'}
+                  ? 'Se canta en voz alta, como con cartas. Al cerrar cada mano se anotan los puntos.'
+                  : 'Cada canto se toca en el celular y los puntos se calculan solos. Sirve para jugar a distancia.'}
               </p>
             </fieldset>
           </>

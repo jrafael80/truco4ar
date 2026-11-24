@@ -13,8 +13,8 @@ export interface Config {
   jugadores: 2 | 4;
   puntosParaGanar: 15 | 30;
   /**
-   * 'sistema': los cantos se hacen con botones y el sistema lleva la cuenta.
-   * 'voz': se canta en voz alta; el sistema maneja las cartas y al final de la mano se anotan los puntos.
+   * 'sistema' (canto declarado): los cantos se tocan en el celular y el sistema calcula los puntos.
+   * 'voz' (puntos declarados): se canta en voz alta; el sistema maneja las cartas y al final de la mano se anotan los puntos.
    */
   cantos?: 'sistema' | 'voz';
 }
@@ -88,8 +88,11 @@ export interface Mano {
   truco: EstadoTruco;
   envido: EstadoEnvido;
   fin: { ganador: Equipo; puntos: number; motivo: MotivoFin } | null;
-  /** Modo a viva voz: la mano terminó y falta anotar los puntos. */
-  aAnotar: { ganadorBazas: Equipo | null } | null;
+  /**
+   * Puntos declarados: la mano terminó y falta anotar los puntos.
+   * ganadorSugerido: por las bazas, o el rival de quien se fue al mazo.
+   */
+  aAnotar: { motivo: 'bazas' | 'mazo' | 'cierre'; ganadorSugerido: Equipo | null; jugador: number | null } | null;
   /** Modo a viva voz: lo anotado (se puede corregir hasta la mano siguiente). */
   anotacion: Anotacion | null;
   eventos: Evento[];
@@ -215,7 +218,7 @@ export function validar(p: Partida, a: Accion): string | null {
   if (!['jugarCarta', 'cantarTruco', 'cantarEnvido', 'responder', 'irseAlMazo', 'cerrarMano'].includes(a.tipo)) {
     return 'Acción desconocida';
   }
-  if (voz && ['cantarTruco', 'cantarEnvido', 'responder', 'irseAlMazo'].includes(a.tipo)) {
+  if (voz && ['cantarTruco', 'cantarEnvido', 'responder'].includes(a.tipo)) {
     return 'En esta mesa los cantos son a viva voz';
   }
   if (!Number.isInteger(a.jugador) || a.jugador < 0 || a.jugador >= cantidad(p)) {
@@ -236,6 +239,8 @@ export function validar(p: Partida, a: Accion): string | null {
       if (!voz) return 'En esta mesa la mano se cierra con los cantos';
       return null;
     case 'irseAlMazo': {
+      // Con puntos declarados se canta en voz alta: cualquiera puede irse al mazo en cualquier momento.
+      if (voz) return null;
       if (hayCanto) return 'Hay un canto esperando respuesta';
       if (m.turno !== a.jugador) return 'No es tu turno';
       return null;
@@ -339,7 +344,7 @@ export function aplicar(partida: Partida, a: Accion): Resultado {
       break;
 
     case 'cerrarMano':
-      m.aAnotar = { ganadorBazas: null };
+      m.aAnotar = { motivo: 'cierre', ganadorSugerido: null, jugador: a.jugador };
       m.eventos.push({ tipo: 'cierre', jugador: a.jugador });
       break;
 
@@ -349,6 +354,10 @@ export function aplicar(partida: Partida, a: Accion): Resultado {
 
     case 'irseAlMazo':
       m.eventos.push({ tipo: 'mazo', jugador: a.jugador });
+      if (p.config.cantos === 'voz') {
+        m.aAnotar = { motivo: 'mazo', ganadorSugerido: otro(equipoDe(a.jugador)), jugador: a.jugador };
+        break;
+      }
       terminarMano(p, otro(equipoDe(a.jugador)), valorMano(m), 'mazo');
       break;
 
@@ -418,7 +427,7 @@ function jugarCarta(p: Partida, jugador: number, carta: Carta): void {
   if (ganador !== null) {
     if (p.config.cantos === 'voz') {
       // A viva voz: el sistema no sabe lo que se cantó; se anota al final.
-      m.aAnotar = { ganadorBazas: ganador };
+      m.aAnotar = { motivo: 'bazas', ganadorSugerido: ganador, jugador: null };
     } else {
       terminarMano(p, ganador, valorMano(m), 'bazas');
     }

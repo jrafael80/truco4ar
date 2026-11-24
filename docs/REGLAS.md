@@ -103,8 +103,8 @@ Gana el primer equipo que llega a 15 o 30 (se elige al crear la mesa). Los punto
 
 ## Modo de cantos (se elige al crear la mesa)
 
-- **A viva voz (por defecto).** Se canta en voz alta, como con cartas de verdad. El sistema maneja solo las cartas: reparte, controla turnos y bazas. Si la mano se corta antes de tiempo (no quiero, al mazo), cualquiera la da por terminada. Al final de cada mano alguien **anota** quién se llevó la mano, cuánto valía (1 a 4) y el envido si lo hubo; para ayudar, el sistema sugiere el ganador por las bazas y muestra el tanto de cada jugador. Lo anotado se puede corregir hasta que empieza la mano siguiente. El envido se cuenta antes que la mano para ver quién llegó primero.
-- **Con botones.** Cada canto se toca en el celular y el sistema aplica todas las reglas de este documento y lleva la cuenta solo.
+- **Puntos declarados (por defecto).** Se canta en voz alta, como con cartas de verdad. El sistema maneja solo las cartas: reparte, controla turnos y bazas. Cualquiera puede irse al mazo en cualquier momento (se sugiere la mano para el rival) o dar la mano por terminada tras un no quiero. Al cerrar la mano se muestran los puntos (tanto) de cada jugador a todos, así quien ganó el envido no tiene que mostrar las cartas. Al final de cada mano alguien **anota** quién se llevó la mano, cuánto valía (1 a 4) y el envido si lo hubo; para ayudar, el sistema sugiere el ganador por las bazas y muestra el tanto de cada jugador. Lo anotado se puede corregir hasta que empieza la mano siguiente. El envido se cuenta antes que la mano para ver quién llegó primero.
+- **Canto declarado.** Cada canto se toca en el celular y el sistema aplica todas las reglas de este documento y calcula los puntos solo. Sirve para jugar a distancia.
 
 ## Para más adelante
 

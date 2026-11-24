@@ -3,6 +3,7 @@
 import type { Equipo, InfoMesa, Vista } from '@truco/engine';
 import { QRCodeSVG } from 'qrcode.react';
 import { Carta, Dorso } from './Carta.tsx';
+import { TantosDeTodos, ganadorEnvido } from './Anotador.tsx';
 import { selloActual } from './Mesa.tsx';
 import { textoAnotacion, textoEvento } from './textos.ts';
 
@@ -116,7 +117,10 @@ export function Tablero({ info }: { info: InfoMesa }) {
 
       <footer className="tablero-pie">
         {m.aAnotar && !fin ? (
-          <p className="tablero-fin">Anotando los puntos…</p>
+          <>
+            <p className="tablero-fin">Anotando los puntos…</p>
+            <TantosDeTodos v={v} resaltar={ganadorEnvido(v)?.jugador ?? null} />
+          </>
         ) : fin?.motivo === 'anotado' && v.ganador === null ? (
           <p className="tablero-fin">{textoAnotacion(v, (eq) => nombresEquipo(v, info, eq))}</p>
         ) : fin ? (

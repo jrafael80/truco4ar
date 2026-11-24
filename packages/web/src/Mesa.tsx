@@ -16,8 +16,8 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
   // Con una pantalla compartida conectada, el celular muestra solo la mano (salvo que se pida ver la mesa).
   const [verMesa, setVerMesa] = useState(false);
   const soloMano = info.hayPantalla && !verMesa;
-  // Modo a viva voz
-  const [confirmarCierre, setConfirmarCierre] = useState(false);
+  // Modo puntos declarados
+  const [confirmar, setConfirmar] = useState<'cierre' | 'mazo' | null>(null);
   const [corrigiendo, setCorrigiendo] = useState(false);
   const aVivaVoz = v.config.cantos === 'voz';
   const nombreEquipo = (eq: Equipo) => (eq === miEquipo ? 'nosotros' : 'ellos');
@@ -131,28 +131,33 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
             {NOMBRE_ENVIDO[canto]}
           </button>
         ))}
-        {a.cerrarMano &&
-          (confirmarCierre ? (
-            <>
-              <button
-                className="boton boton-principal"
-                onClick={() => {
-                  enviar({ tipo: 'cerrarMano' });
-                  setConfirmarCierre(false);
-                }}
-              >
-                Sí, terminó
-              </button>
-              <button className="boton" onClick={() => setConfirmarCierre(false)}>
-                Seguir jugando
-              </button>
-            </>
-          ) : (
-            <button className="boton-texto" onClick={() => setConfirmarCierre(true)}>
-              Se terminó la mano (no quiero, al mazo)
+        {aVivaVoz && confirmar && (
+          <>
+            <button
+              className="boton boton-principal"
+              onClick={() => {
+                enviar({ tipo: confirmar === 'mazo' ? 'irseAlMazo' : 'cerrarMano' });
+                setConfirmar(null);
+              }}
+            >
+              {confirmar === 'mazo' ? 'Sí, me voy al mazo' : 'Sí, terminó'}
             </button>
-          ))}
-        {a.irseAlMazo && (
+            <button className="boton" onClick={() => setConfirmar(null)}>
+              Seguir jugando
+            </button>
+          </>
+        )}
+        {aVivaVoz && !confirmar && a.irseAlMazo && (
+          <button className="boton" onClick={() => setConfirmar('mazo')}>
+            Me voy al mazo
+          </button>
+        )}
+        {aVivaVoz && !confirmar && a.cerrarMano && (
+          <button className="boton" onClick={() => setConfirmar('cierre')}>
+            No quiero / terminó la mano
+          </button>
+        )}
+        {!aVivaVoz && a.irseAlMazo && (
           <button className="boton boton-tenue" onClick={() => enviar({ tipo: 'irseAlMazo' })}>
             Me voy al mazo
           </button>

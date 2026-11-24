@@ -1,4 +1,4 @@
-// Modo a viva voz: al terminar la mano, alguien anota lo que se cantó, como en el papel.
+// Puntos declarados: al terminar la mano, alguien anota lo que se cantó, como en el papel.
 
 import type { Anotacion, Equipo, Vista } from '@truco/engine';
 import { useState } from 'react';
@@ -13,7 +13,7 @@ const VALOR_MANO = [
 const VALOR_ENVIDO = [1, 2, 3, 4, 5, 7] as const;
 
 /** Quién gana el envido según los tantos: el más alto, y en empate el más mano. */
-function ganadorEnvido(v: Vista): { equipo: Equipo; jugador: number } | null {
+export function ganadorEnvido(v: Vista): { equipo: Equipo; jugador: number } | null {
   const t = v.mano.tantos;
   if (!t) return null;
   const n = v.jugadores.length;
@@ -38,7 +38,7 @@ export function Anotador({
   const sugerido = ganadorEnvido(v);
   const falta = v.config.puntosParaGanar - Math.max(v.puntos[0], v.puntos[1]);
 
-  const [ganador, setGanador] = useState<Equipo | null>(previa?.mano.ganador ?? v.mano.aAnotar?.ganadorBazas ?? null);
+  const [ganador, setGanador] = useState<Equipo | null>(previa?.mano.ganador ?? v.mano.aAnotar?.ganadorSugerido ?? null);
   const [puntos, setPuntos] = useState<1 | 2 | 3 | 4>(previa?.mano.puntos ?? 1);
   const [huboEnvido, setHuboEnvido] = useState(previa ? previa.envido !== null : false);
   const [ganadorEnv, setGanadorEnv] = useState<Equipo | null>(previa?.envido?.ganador ?? sugerido?.equipo ?? null);
@@ -58,13 +58,14 @@ export function Anotador({
   return (
     <div className="panel anotador" role="dialog" aria-label="Anotar los puntos de la mano">
       <p className="cartel-titulo">Anotar la mano</p>
+      {v.mano.tantos && <TantosDeTodos v={v} resaltar={sugerido?.jugador ?? null} />}
 
       <fieldset className="opciones">
         <legend>¿Quién se llevó la mano?</legend>
         {([miEquipo, (1 - miEquipo) as Equipo] as const).map((eq) => (
           <button key={eq} type="button" className="opcion" aria-pressed={ganador === eq} onClick={() => setGanador(eq)}>
             {nombre(eq)}
-            {v.mano.aAnotar?.ganadorBazas === eq && <small> (por las bazas)</small>}
+            {v.mano.aAnotar?.ganadorSugerido === eq && <small> ({motivoSugerencia(v)})</small>}
           </button>
         ))}
       </fieldset>
@@ -91,17 +92,6 @@ export function Anotador({
 
       {huboEnvido && (
         <>
-          {v.mano.tantos && (
-            <p className="nota anotador-tantos">
-              Tantos:{' '}
-              {v.mano.tantos.map((t, j) => (
-                <span key={j} className={sugerido?.jugador === j ? 'tanto-ganador' : ''}>
-                  {v.jugadores[j]?.nombre} {t}
-                  {j < v.mano.tantos!.length - 1 ? ', ' : ''}
-                </span>
-              ))}
-            </p>
-          )}
           <fieldset className="opciones">
             <legend>¿Quién ganó el envido?</legend>
             {([miEquipo, (1 - miEquipo) as Equipo] as const).map((eq) => (
@@ -133,5 +123,28 @@ export function Anotador({
         </button>
       )}
     </div>
+  );
+}
+
+function motivoSugerencia(v: Vista): string {
+  const a = v.mano.aAnotar;
+  if (a?.motivo === 'mazo' && a.jugador !== null) return `${v.jugadores[a.jugador]?.nombre} se fue al mazo`;
+  return 'por las bazas';
+}
+
+/** Los puntos (tanto) de cada jugador, a la vista de todos al cerrar la mano. */
+export function TantosDeTodos({ v, resaltar }: { v: Vista; resaltar: number | null }) {
+  const t = v.mano.tantos;
+  if (!t) return null;
+  return (
+    <p className="nota anotador-tantos">
+      Puntos de cada uno:{' '}
+      {t.map((x, j) => (
+        <span key={j} className={resaltar === j ? 'tanto-ganador' : ''}>
+          {v.jugadores[j]?.nombre} {x}
+          {j < t.length - 1 ? ', ' : ''}
+        </span>
+      ))}
+    </p>
   );
 }

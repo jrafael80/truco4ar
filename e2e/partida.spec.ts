@@ -31,7 +31,7 @@ test('dos jugadores arman la mesa y juegan una mano con truco', async ({ browser
   await expect(ana.getByRole('heading', { name: 'Truco' })).toBeVisible();
   await foto(ana, '01-inicio');
   await ana.getByLabel('Tu nombre').fill('Ana');
-  await ana.getByRole('button', { name: 'Con botones' }).click();
+  await ana.getByRole('button', { name: 'Canto declarado' }).click();
   await ana.locator('form .boton-principal').click();
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
   expect(codigo).toMatch(/^[A-Z0-9]{4}$/);
@@ -102,7 +102,7 @@ test('una pantalla compartida muestra la mesa y los celulares solo la mano', asy
 
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
-  await ana.getByRole('button', { name: 'Con botones' }).click();
+  await ana.getByRole('button', { name: 'Canto declarado' }).click();
   await ana.locator('form .boton-principal').click();
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
 
@@ -140,13 +140,13 @@ test('una pantalla compartida muestra la mesa y los celulares solo la mano', asy
   await expect(ana.locator('.baza-cartas .carta')).toHaveCount(2);
 });
 
-test('a viva voz: se juegan las cartas y al final se anotan los puntos', async ({ browser }) => {
+test('puntos declarados: se juegan las cartas y al final se anotan los puntos', async ({ browser }) => {
   const ana = await jugador(browser);
   const beto = await jugador(browser);
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
   await foto(ana, '20-inicio-con-cantos');
-  await ana.locator('form .boton-principal').click(); // a viva voz es el modo por defecto
+  await ana.locator('form .boton-principal').click(); // puntos declarados es el modo por defecto
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
   await beto.goto(`/?mesa=${codigo}`);
   await beto.getByLabel('Tu nombre').fill('Beto');
@@ -170,7 +170,7 @@ test('a viva voz: se juegan las cartas y al final se anotan los puntos', async (
   // Ana anota: la mano valía truco, y hubo envido de 2
   await ana.getByRole('button', { name: /^Truco/ }).click();
   await ana.locator('.anotador').getByRole('button', { name: 'Sí', exact: true }).click();
-  await expect(ana.locator('.anotador-tantos')).toContainText('Ana');
+  await expect(ana.locator('.anotador-tantos')).toContainText('Puntos de cada uno');
   await ana.locator('.anotador').getByRole('button', { name: '2', exact: true }).click();
   await foto(ana, '22-anotador');
   await ana.getByRole('button', { name: 'Anotar' }).click();
@@ -185,7 +185,10 @@ test('a viva voz: se juegan las cartas y al final se anotan los puntos', async (
   // Siguiente mano; y cortar una mano a mitad ("no quiero") lleva al anotador
   await beto.getByRole('button', { name: 'Siguiente mano' }).click();
   await expect(ana.locator('.mi-mano .carta')).toHaveCount(3);
-  await ana.getByRole('button', { name: /Se terminó la mano/ }).click();
-  await ana.getByRole('button', { name: 'Sí, terminó' }).click();
-  await expect(beto.locator('.anotador')).toBeVisible();
+  // Beto se va al mazo aunque no sea su turno: el anotador sugiere que la mano es de Ana
+  await beto.getByRole('button', { name: 'Me voy al mazo' }).click();
+  await beto.getByRole('button', { name: 'Sí, me voy al mazo' }).click();
+  await expect(ana.locator('.anotador')).toContainText('(Beto se fue al mazo)');
+  await expect(ana.locator('.anotador-tantos')).toBeVisible();
+  await foto(ana, '24-mazo-anotador');
 });

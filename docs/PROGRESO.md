@@ -19,7 +19,7 @@ Bitácora del proyecto. Lo de arriba es lo que viene; lo tildado ya está hecho.
 
 ## Fase 2
 
-- [x] Modo "cantos a viva voz" (por defecto): se canta en voz alta y se anotan los puntos al final de cada mano
+- [x] Dos modos de mesa: **puntos declarados** (por defecto: se canta en voz alta y se anotan los puntos al cerrar la mano, con los tantos a la vista) y **canto declarado** (botones, puntos automáticos, sirve a distancia)
 - [ ] Cantos por reconocimiento de voz (descartado por ahora: se eligió anotar a mano, más natural y confiable)
 
 - [ ] Flor (opcional por mesa)

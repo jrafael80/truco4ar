@@ -326,13 +326,14 @@ describe('modo a viva voz', () => {
   it('no hay botones de canto', () => {
     const p = voz();
     expect(aplicar(p, truco(0))).toEqual({ ok: false, error: 'En esta mesa los cantos son a viva voz' });
-    expect(vistaDe(p, 0).acciones).toMatchObject({ truco: null, envido: [], cerrarMano: true, anotar: false });
+    expect(vistaDe(p, 0).acciones).toMatchObject({ truco: null, envido: [], cerrarMano: true, irseAlMazo: true, anotar: false });
+    expect(vistaDe(p, 1).acciones.irseAlMazo).toBe(true);
   });
 
   it('al terminar las bazas no suma solo: espera que se anote', () => {
     let p = voz();
     p = jugar(p, tira(0, c(1, 'espada')), tira(1, c(4, 'copa')), tira(0, c(7, 'espada')), tira(1, c(5, 'copa')));
-    expect(p.mano.aAnotar).toEqual({ ganadorBazas: 0 });
+    expect(p.mano.aAnotar).toEqual({ motivo: 'bazas', ganadorSugerido: 0, jugador: null });
     expect(p.mano.fin).toBeNull();
     expect(p.puntos).toEqual([0, 0]);
     expect(aplicar(p, { tipo: 'siguienteMano' }).ok).toBe(false);
@@ -364,6 +365,12 @@ describe('modo a viva voz', () => {
     p.puntos = [13, 14];
     p = jugar(p, { tipo: 'cerrarMano', jugador: 0 }, anotar(0, [1, 1], [0, 2]));
     expect(p.ganador).toBe(0); // el envido lleva al equipo 0 a 15 antes que la mano al 1
+  });
+
+  it('irse al mazo cierra la mano y sugiere ganador al rival, en cualquier momento', () => {
+    const p = jugar(voz(), { tipo: 'irseAlMazo', jugador: 1 }); // no es su turno
+    expect(p.mano.aAnotar).toEqual({ motivo: 'mazo', ganadorSugerido: 0, jugador: 1 });
+    expect(p.puntos).toEqual([0, 0]);
   });
 
   it('en el modo con botones no se anota', () => {

@@ -874,7 +874,7 @@ input {
   }
 }
 
-/* ---------- Anotador (cantos a viva voz) ---------- */
+/* ---------- Anotador (puntos declarados) ---------- */
 
 .anotador {
   width: min(440px, 100%);
