@@ -63,6 +63,15 @@ export function Espera({ info, room, salir }: { info: InfoMesa; room: Room; sali
         )}
       </section>
 
+      <section className="panel">
+        <h2 className="subtitulo">Mesa en una pantalla</h2>
+        <p className="nota">
+          Abrí este link en una tele, tablet o compu para ver ahí las cartas jugadas. En los celulares queda solo la mano.
+        </p>
+        <p className="link-pantalla">{`${location.host}${location.pathname}?mesa=${info.codigo}&pantalla=1`}</p>
+        {info.hayPantalla && <p className="nota">Hay una pantalla conectada.</p>}
+      </section>
+
       <button className="boton-texto" onClick={salir}>
         Salir de la mesa
       </button>

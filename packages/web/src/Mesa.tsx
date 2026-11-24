@@ -1,4 +1,5 @@
 import type { Room } from '@colyseus/sdk';
+import { useState } from 'react';
 import type { AccionCliente, Baza, Equipo, InfoMesa, Vista } from '@truco/engine';
 import { Carta, Dorso } from './Carta.tsx';
 import { CANTO_TRUCO, NOMBRE_ENVIDO, NOMBRE_TRUCO, textoEnvido, textoEvento, textoFinMano } from './textos.ts';
@@ -10,6 +11,10 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
   const enviar = (a: AccionCliente) => room.send('accion', a);
   const a = v.acciones;
   const m = v.mano;
+
+  // Con una pantalla compartida conectada, el celular muestra solo la mano (salvo que se pida ver la mesa).
+  const [verMesa, setVerMesa] = useState(false);
+  const soloMano = info.hayPantalla && !verMesa;
 
   const otros = v.jugadores.map((j, i) => ({ ...j, i })).filter((j) => j.i !== yo);
   const sello = selloActual(v);
@@ -50,12 +55,15 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
         ))}
       </ul>
 
-      <section className="pano" aria-label="Mesa">
+      <section className={`pano ${soloMano ? 'pano-compacto' : ''}`} aria-label="Mesa">
+        {!soloMano && (
         <div className="bazas">
           {[0, 1, 2].map((i) => (
             <ColumnaBaza key={i} numero={i + 1} baza={m.bazas[i]} v={v} miEquipo={miEquipo} />
           ))}
         </div>
+        )}
+        {soloMano && !sello && <p className="nota pano-aviso">La mesa está en la pantalla compartida.</p>}
         {sello && (
           <div className={`sello sello-${sello.tipo}`} role="status" key={sello.clave}>
             <span className="sello-quien">{sello.quien}</span>
@@ -63,6 +71,12 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
           </div>
         )}
       </section>
+
+      {info.hayPantalla && (
+        <button className="boton-texto boton-ver-mesa" onClick={() => setVerMesa(!verMesa)}>
+          {verMesa ? 'Mostrar solo mi mano' : 'Ver la mesa acá también'}
+        </button>
+      )}
 
       <p className="estado" role="status">
         {textoEstado(v, yo)}
@@ -150,7 +164,7 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
   );
 }
 
-function ColumnaBaza({ numero, baza, v, miEquipo }: { numero: number; baza?: Baza; v: Vista; miEquipo: Equipo }) {
+export function ColumnaBaza({ numero, baza, v, miEquipo }: { numero: number; baza?: Baza; v: Vista; miEquipo: Equipo }) {
   const resultado =
     baza?.resultado == null
       ? ''
@@ -175,7 +189,7 @@ function ColumnaBaza({ numero, baza, v, miEquipo }: { numero: number; baza?: Baz
   );
 }
 
-function selloActual(v: Vista): { tipo: string; texto: string; quien: string; clave: string } | null {
+export function selloActual(v: Vista): { tipo: string; texto: string; quien: string; clave: string } | null {
   const m = v.mano;
   const nombre = (j: number) => v.jugadores[j]?.nombre ?? '';
   if (m.envido.pendiente) {

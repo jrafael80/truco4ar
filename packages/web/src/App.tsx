@@ -1,12 +1,15 @@
 import type { Room } from '@colyseus/sdk';
 import type { InfoMesa } from '@truco/engine';
 import { useEffect, useRef, useState } from 'react';
-import { olvidar, reconectar } from './conexion.ts';
+import { mensajeDeError, olvidar, reconectar, unirseComoPantalla } from './conexion.ts';
 import { Espera } from './Espera.tsx';
 import { Inicio } from './Inicio.tsx';
 import { Mesa } from './Mesa.tsx';
+import { Tablero } from './Tablero.tsx';
 
-const codigoDelLink = new URLSearchParams(location.search).get('mesa')?.toUpperCase() ?? '';
+const parametros = new URLSearchParams(location.search);
+const codigoDelLink = parametros.get('mesa')?.toUpperCase() ?? '';
+const pantallaDelLink = parametros.get('pantalla') === '1';
 
 export function App() {
   const [room, setRoom] = useState<Room | null>(null);
@@ -21,10 +24,18 @@ export function App() {
   useEffect(() => {
     if (yaIntentado.current) return; // StrictMode corre los efectos dos veces en desarrollo
     yaIntentado.current = true;
-    reconectar().then((r) => {
+    (async () => {
+      let r = await reconectar();
+      // Link de pantalla compartida: entra directo, sin pedir nombre.
+      if (!r && pantallaDelLink && codigoDelLink) {
+        r = await unirseComoPantalla(codigoDelLink).catch((e) => {
+          mostrarAviso(mensajeDeError(e));
+          return null;
+        });
+      }
       if (r) conectar(r);
       setCargando(false);
-    });
+    })();
   }, []);
 
   function mostrarAviso(texto: string) {
@@ -44,7 +55,8 @@ export function App() {
       setInfo(null);
       olvidar();
     });
-    history.replaceState(null, '', `?mesa=${r.roomId}`);
+    const esPantalla = new URLSearchParams(location.search).get('pantalla') === '1';
+    history.replaceState(null, '', `?mesa=${r.roomId}${esPantalla ? '&pantalla=1' : ''}`);
   }
 
   function salir() {
@@ -57,6 +69,7 @@ export function App() {
   if (cargando) pantalla = <main className="cargando">Cargando…</main>;
   else if (!room) pantalla = <Inicio codigoInicial={codigoDelLink} alEntrar={conectar} />;
   else if (!info) pantalla = <main className="cargando">Sentándote en la mesa…</main>;
+  else if (info.soyPantalla) pantalla = <Tablero info={info} />;
   else if (!info.vista) pantalla = <Espera info={info} room={room} salir={salir} />;
   else pantalla = <Mesa info={info} room={room} />;
 

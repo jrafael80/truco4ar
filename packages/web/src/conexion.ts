@@ -49,6 +49,13 @@ export async function unirse(codigo: string, nombre: string): Promise<Room> {
   return room;
 }
 
+/** Entrar como pantalla compartida (tele, tablet): sin nombre ni asiento. */
+export async function unirseComoPantalla(codigo: string): Promise<Room> {
+  const room = await cliente.joinById(codigo.trim().toUpperCase(), { pantalla: true });
+  recordar(room);
+  return room;
+}
+
 /** Si esta pestaña ya estaba en una mesa (por ejemplo, al recargar), volver a entrar. */
 export async function reconectar(): Promise<Room | null> {
   let guardado: { mesa: string; token: string } | null = null;

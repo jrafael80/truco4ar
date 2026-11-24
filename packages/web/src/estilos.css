@@ -680,3 +680,196 @@ input {
 .cartel-ganador {
   font-size: var(--t-5);
 }
+
+/* ---------- Celular con pantalla compartida: solo la mano ---------- */
+
+.pano-compacto {
+  flex: 0 0 auto;
+  min-height: 150px;
+  display: grid;
+  place-items: center;
+}
+
+.pano-aviso {
+  text-align: center;
+}
+
+/* Solo la mano: cartas más grandes, abajo, al alcance del pulgar. */
+.mesa:has(.pano-compacto) .mi-mano {
+  margin-top: auto;
+}
+
+.mesa:has(.pano-compacto) .mi-mano .carta {
+  width: 108px;
+  height: 162px;
+}
+
+.mesa:has(.pano-compacto) .mi-mano .carta-numero {
+  font-size: var(--t-4);
+}
+
+.boton-ver-mesa {
+  align-self: center;
+  min-height: 36px;
+}
+
+.link-pantalla {
+  margin: 0;
+  font-weight: 700;
+  word-break: break-all;
+  background: var(--pano);
+  padding: var(--esp-2) var(--esp-3);
+  border-radius: 10px;
+}
+
+/* ---------- Pantalla compartida (tele, tablet) ---------- */
+
+.tablero {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: var(--esp-4);
+  padding: var(--esp-5) var(--esp-6);
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.tablero-marcador {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: var(--esp-4);
+  align-items: center;
+}
+
+.tablero-equipo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  font-size: var(--t-3);
+  background: var(--pano-hondo);
+  border-radius: 18px;
+  padding: var(--esp-3) var(--esp-5);
+}
+
+.tablero-equipo-nombre {
+  flex: 1;
+  font-weight: 700;
+}
+
+.tablero-equipo strong {
+  font-family: var(--letra-cartel);
+  font-weight: 400;
+  font-size: var(--t-5);
+  line-height: 1;
+}
+
+.tablero .a-cuanto {
+  font-size: var(--t-2);
+}
+
+.tablero-jugadores {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  gap: var(--esp-5);
+  font-size: var(--t-2);
+}
+
+.tablero-jugadores .carta-mini {
+  width: 28px;
+  height: 42px;
+}
+
+.tablero-es-mano {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.tablero-pano {
+  min-height: 0;
+  padding: var(--esp-4);
+}
+
+.tablero-baza-cartas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--esp-3);
+}
+
+.tablero .jugada figcaption {
+  font-size: var(--t-1);
+  max-width: 110px;
+}
+
+.tablero .baza-numero,
+.tablero .baza-resultado {
+  font-size: var(--t-2);
+}
+
+.tablero-sello .sello-texto {
+  font-size: clamp(3rem, 9vw, 7rem);
+}
+
+.tablero-sello .sello-quien {
+  font-size: var(--t-3);
+}
+
+.tablero-pie {
+  text-align: center;
+  min-height: 3.5rem;
+}
+
+.tablero-eventos {
+  font-size: var(--t-2);
+}
+
+.tablero-fin {
+  margin: 0;
+  font-family: var(--letra-cartel);
+  font-size: var(--t-4);
+}
+
+.tablero-espera {
+  grid-template-rows: none;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: var(--esp-6);
+}
+
+.tablero-invitacion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-4);
+  text-align: center;
+}
+
+.tablero-etiqueta {
+  font-size: var(--t-3);
+  margin: 0;
+}
+
+.tablero-codigo {
+  font-size: 6rem;
+}
+
+.tablero-asientos {
+  font-size: var(--t-3);
+}
+
+.tablero-falta {
+  color: var(--texto-suave);
+  background: transparent !important;
+}
+
+@media (max-width: 800px) {
+  .tablero-espera {
+    grid-template-columns: 1fr;
+  }
+  .tablero-marcador {
+    grid-template-columns: 1fr;
+  }
+}

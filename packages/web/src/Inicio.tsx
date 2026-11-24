@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Room } from '@colyseus/sdk';
-import { crearMesa, mensajeDeError, nombreGuardado, unirse } from './conexion.ts';
+import { crearMesa, mensajeDeError, nombreGuardado, unirse, unirseComoPantalla } from './conexion.ts';
 import { IconoPalo } from './Carta.tsx';
 
 export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alEntrar: (r: Room) => void }) {
@@ -11,6 +11,19 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
   const [modo, setModo] = useState<'unirse' | 'crear'>(codigoInicial ? 'unirse' : 'crear');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
+
+  async function comoPantalla() {
+    if (codigo.trim().length < 4) return setError('Poné el código de la mesa que querés mostrar');
+    setError('');
+    setOcupado(true);
+    try {
+      history.replaceState(null, '', `?mesa=${codigo.trim().toUpperCase()}&pantalla=1`);
+      alEntrar(await unirseComoPantalla(codigo));
+    } catch (err) {
+      setError(mensajeDeError(err));
+      setOcupado(false);
+    }
+  }
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
@@ -95,6 +108,11 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
         <button className="boton boton-principal" disabled={ocupado}>
           {ocupado ? 'Entrando…' : modo === 'crear' ? 'Crear mesa' : 'Sentarme'}
         </button>
+        {modo === 'unirse' && (
+          <button type="button" className="boton-texto" onClick={comoPantalla} disabled={ocupado}>
+            Usar este dispositivo como mesa (tele, tablet)
+          </button>
+        )}
       </form>
     </main>
   );

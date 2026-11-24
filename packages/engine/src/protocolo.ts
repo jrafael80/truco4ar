@@ -12,6 +12,10 @@ export interface InfoMesa {
   /** Mi asiento, o null si miro (pantalla compartida). */
   yo: number | null;
   soyAnfitrion: boolean;
+  /** Este cliente es una pantalla compartida (tele, tablet): ve la mesa, no tiene mano. */
+  soyPantalla: boolean;
+  /** Hay al menos una pantalla compartida conectada: los celulares pueden mostrar solo la mano. */
+  hayPantalla: boolean;
   /** null mientras se espera a los jugadores. */
   vista: Vista | null;
 }
@@ -24,7 +28,9 @@ export interface OpcionesMesa {
 
 /** Opciones al entrar a una mesa. */
 export interface OpcionesUnirse {
-  nombre: string;
+  nombre?: string;
+  /** Entrar como pantalla compartida, sin asiento. */
+  pantalla?: boolean;
 }
 
 /** Acción que manda un jugador: el servidor completa quién la hace. */

@@ -93,3 +93,47 @@ test('un código que no existe avisa', async ({ browser }) => {
   await expect(p.locator('.aviso-error')).toBeVisible();
   await foto(p, '08-codigo-inexistente');
 });
+
+test('una pantalla compartida muestra la mesa y los celulares solo la mano', async ({ browser }) => {
+  const tele = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  const ana = await jugador(browser);
+  const beto = await jugador(browser);
+
+  await ana.goto('/');
+  await ana.getByLabel('Tu nombre').fill('Ana');
+  await ana.locator('form .boton-principal').click();
+  const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
+
+  // La tele entra con el link de pantalla, sin nombre
+  await tele.goto(`/?mesa=${codigo}&pantalla=1`);
+  await expect(tele.locator('.tablero-codigo')).toHaveText(codigo);
+  await expect(ana.getByText('Hay una pantalla conectada.')).toBeVisible();
+
+  await beto.goto(`/?mesa=${codigo}`);
+  await beto.getByLabel('Tu nombre').fill('Beto');
+  await beto.locator('form .boton-principal').click();
+  await expect(tele.locator('.tablero-asientos')).toContainText('Beto');
+  await foto(tele, '10-tele-espera');
+
+  await ana.getByRole('button', { name: 'Empezar' }).click();
+  await expect(tele.locator('.tablero-jugadores')).toContainText('Ana');
+  // En el celular, la mesa queda en la pantalla
+  await expect(ana.getByText('La mesa está en la pantalla compartida.')).toBeVisible();
+  await expect(ana.locator('.mi-mano .carta')).toHaveCount(3);
+
+  await ana.getByRole('button', { name: 'Envido', exact: true }).click();
+  await expect(tele.locator('.sello')).toContainText('¡Envido!');
+  await foto(tele, '11-tele-canto');
+  await beto.getByRole('button', { name: 'Quiero', exact: true }).click();
+
+  await ana.locator('.mi-mano .carta-boton').first().click();
+  await expect(tele.locator('.tablero-baza-cartas .carta')).toHaveCount(1);
+  await beto.locator('.mi-mano .carta-boton').first().click();
+  await expect(tele.locator('.tablero-baza-cartas .carta')).toHaveCount(2);
+  await foto(tele, '12-tele-baza');
+  await foto(ana, '13-celu-solo-mano');
+
+  // Se puede pedir ver la mesa en el celular igual
+  await ana.getByRole('button', { name: 'Ver la mesa acá también' }).click();
+  await expect(ana.locator('.baza-cartas .carta')).toHaveCount(2);
+});

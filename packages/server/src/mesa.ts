@@ -34,6 +34,8 @@ export class MesaRoom extends Room {
   asientos: (Asiento | null)[] = [];
   anfitrion: string | null = null;
   partida: Partida | null = null;
+  /** sessionIds de las pantallas compartidas. */
+  pantallas = new Set<string>();
 
   onCreate(opciones: Partial<OpcionesMesa>) {
     this.config = {
@@ -49,6 +51,12 @@ export class MesaRoom extends Room {
   }
 
   onJoin(client: Client, opciones: Partial<OpcionesUnirse>) {
+    if (opciones?.pantalla) {
+      // Una pantalla compartida mira la mesa: no ocupa asiento y puede entrar en cualquier momento.
+      this.pantallas.add(client.sessionId);
+      this.enviar();
+      return;
+    }
     const nombre = String(opciones?.nombre ?? '').trim().slice(0, 20);
     if (!nombre) throw new ServerError(400, 'Falta tu nombre');
 
@@ -83,6 +91,7 @@ export class MesaRoom extends Room {
   }
 
   onLeave(client: Client) {
+    if (this.pantallas.delete(client.sessionId)) return this.enviar();
     const i = this.indiceDe(client);
     if (i >= 0) {
       if (this.partida) {
@@ -141,6 +150,8 @@ export class MesaRoom extends Room {
         asientos: this.asientos.map((a) => (a ? { nombre: a.nombre, conectado: a.conectado } : null)),
         yo,
         soyAnfitrion: client.sessionId === this.anfitrion,
+        soyPantalla: this.pantallas.has(client.sessionId),
+        hayPantalla: this.pantallas.size > 0,
         vista: this.partida ? vistaDe(this.partida, yo) : null,
       };
       client.send('mesa', info);

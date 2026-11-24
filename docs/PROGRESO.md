@@ -20,7 +20,7 @@ Bitácora del proyecto. Lo de arriba es lo que viene; lo tildado ya está hecho.
 ## Fase 2
 
 - [ ] Flor (opcional por mesa)
-- [ ] Pantalla compartida para TV
+- [x] Pantalla compartida para TV (link `?mesa=CODIGO&pantalla=1`; con pantalla conectada, el celu muestra solo la mano)
 - [ ] Animaciones y sonidos
 - [ ] PWA instalable
 - [ ] Desplegar en el servidor (Docker rootless detrás del proxy)
