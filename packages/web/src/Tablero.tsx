@@ -4,7 +4,7 @@ import type { Equipo, InfoMesa, Vista } from '@truco/engine';
 import { QRCodeSVG } from 'qrcode.react';
 import { Carta, Dorso } from './Carta.tsx';
 import { selloActual } from './Mesa.tsx';
-import { textoEvento } from './textos.ts';
+import { textoAnotacion, textoEvento } from './textos.ts';
 
 function nombresEquipo(v: Vista | null, info: InfoMesa, eq: Equipo): string {
   const nombres = v
@@ -115,7 +115,11 @@ export function Tablero({ info }: { info: InfoMesa }) {
       </section>
 
       <footer className="tablero-pie">
-        {fin ? (
+        {m.aAnotar && !fin ? (
+          <p className="tablero-fin">Anotando los puntos…</p>
+        ) : fin?.motivo === 'anotado' && v.ganador === null ? (
+          <p className="tablero-fin">{textoAnotacion(v, (eq) => nombresEquipo(v, info, eq))}</p>
+        ) : fin ? (
           <p className="tablero-fin">
             {v.ganador !== null
               ? `¡Ganaron ${nombresEquipo(v, info, v.ganador)}!`

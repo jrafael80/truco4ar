@@ -24,6 +24,8 @@ export interface InfoMesa {
 export interface OpcionesMesa {
   jugadores: Config['jugadores'];
   puntos: Config['puntosParaGanar'];
+  /** 'voz' (por defecto): se canta en voz alta y se anotan los puntos al final de cada mano. */
+  cantos?: Config['cantos'];
 }
 
 /** Opciones al entrar a una mesa. */

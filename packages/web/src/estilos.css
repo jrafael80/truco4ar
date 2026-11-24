@@ -873,3 +873,47 @@ input {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Anotador (cantos a viva voz) ---------- */
+
+.anotador {
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  border: 2px solid var(--pano-claro);
+}
+
+.anotador .cartel-titulo {
+  margin: 0;
+  text-align: center;
+}
+
+.opciones-4 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.opcion small {
+  color: var(--texto-suave);
+  font-weight: 400;
+}
+
+.opciones-nota {
+  grid-column: 1 / -1;
+  font-size: var(--t-0);
+}
+
+.anotador-tantos {
+  margin: 0;
+}
+
+.tanto-ganador {
+  color: var(--oro);
+  font-weight: 700;
+}
+
+/* El botón de anotar siempre a la vista, aunque el formulario sea largo. */
+.anotador > .boton-principal {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 -12px 16px var(--pano-hondo);
+}

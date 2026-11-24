@@ -1,6 +1,6 @@
 // Lo que cada jugador puede ver y hacer. Nunca incluye las cartas de los demás.
 
-import type { Carta } from './cartas.ts';
+import { type Carta, tanto } from './cartas.ts';
 import {
   type Accion,
   type Baza,
@@ -22,6 +22,10 @@ export interface AccionesPosibles {
   envido: CantoEnvido[];
   responder: boolean;
   irseAlMazo: boolean;
+  /** Modo a viva voz: dar por terminada la mano (no quiero, al mazo). */
+  cerrarMano: boolean;
+  /** Modo a viva voz: anotar (o corregir) los puntos de la mano. */
+  anotar: boolean;
   siguienteMano: boolean;
 }
 
@@ -42,6 +46,10 @@ export interface Vista {
     envido: EstadoEnvido;
     fin: Mano['fin'];
     eventos: Evento[];
+    aAnotar: Mano['aAnotar'];
+    anotacion: Mano['anotacion'];
+    /** Tanto de cada jugador: solo al terminar la mano en el modo a viva voz, para ayudar a anotar el envido. */
+    tantos: number[] | null;
   };
   miMano: Carta[];
   acciones: AccionesPosibles;
@@ -53,6 +61,8 @@ const SIN_ACCIONES: AccionesPosibles = {
   envido: [],
   responder: false,
   irseAlMazo: false,
+  cerrarMano: false,
+  anotar: false,
   siguienteMano: false,
 };
 
@@ -69,6 +79,11 @@ export function accionesPosibles(p: Partida, jugador: number): AccionesPosibles 
     ),
     responder: vale({ tipo: 'responder', jugador, quiero: true }),
     irseAlMazo: vale({ tipo: 'irseAlMazo', jugador }),
+    cerrarMano: vale({ tipo: 'cerrarMano', jugador }),
+    anotar:
+      p.config.cantos === 'voz' &&
+      p.mano.aAnotar !== null &&
+      vale({ tipo: 'anotar', jugador, anotacion: { mano: { ganador: 0, puntos: 1 }, envido: null } }),
     siguienteMano: vale({ tipo: 'siguienteMano' }),
   };
 }
@@ -95,6 +110,9 @@ export function vistaDe(p: Partida, jugador: number | null): Vista {
       envido: m.envido,
       fin: m.fin,
       eventos: m.eventos,
+      aAnotar: m.aAnotar,
+      anotacion: m.anotacion,
+      tantos: m.aAnotar ? m.repartidas.map(tanto) : null,
     },
     miMano: jugador === null ? [] : m.enMano[jugador]!,
     acciones: jugador === null ? SIN_ACCIONES : accionesPosibles(p, jugador),

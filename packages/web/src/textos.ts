@@ -20,6 +20,7 @@ const MOTIVO: Record<MotivoFin, string> = {
   noQuiero: 'porque no se quiso',
   mazo: 'porque se fueron al mazo',
   finPartida: 'y con eso termina la partida',
+  anotado: '',
 };
 
 export function textoEvento(e: Evento, v: Vista): string | null {
@@ -41,6 +42,10 @@ export function textoEvento(e: Evento, v: Vista): string | null {
       return null;
     case 'finMano':
       return null;
+    case 'cierre':
+      return `${n(e.jugador)} dio por terminada la mano`;
+    case 'anotado':
+      return `${n(e.jugador)} anotó los puntos`;
   }
 }
 
@@ -61,4 +66,13 @@ export function textoEnvido(v: Vista, miEquipo: 0 | 1): string | null {
   if (!r.querido) return `Envido no querido: ${quien.toLowerCase()} ${puntos}`;
   const tantos = r.tantos!.map((t, j) => `${v.jugadores[j]?.nombre} ${t}`).join(', ');
   return `Envido: ${quien.toLowerCase()} ${puntos} (${tantos})`;
+}
+
+/** "Mano para nosotros: 2. Envido para ellos: 2." */
+export function textoAnotacion(v: Vista, nombreEquipo: (eq: 0 | 1) => string): string | null {
+  const a = v.mano.anotacion;
+  if (!a) return null;
+  const mano = `Mano para ${nombreEquipo(a.mano.ganador)}: ${a.mano.puntos}`;
+  const envido = a.envido ? `. Envido para ${nombreEquipo(a.envido.ganador)}: ${a.envido.puntos}` : '';
+  return `${mano}${envido}.`;
 }

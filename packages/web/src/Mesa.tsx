@@ -1,8 +1,9 @@
 import type { Room } from '@colyseus/sdk';
 import { useState } from 'react';
-import type { AccionCliente, Baza, Equipo, InfoMesa, Vista } from '@truco/engine';
+import type { AccionCliente, Anotacion, Baza, Equipo, InfoMesa, Vista } from '@truco/engine';
+import { Anotador } from './Anotador.tsx';
 import { Carta, Dorso } from './Carta.tsx';
-import { CANTO_TRUCO, NOMBRE_ENVIDO, NOMBRE_TRUCO, textoEnvido, textoEvento, textoFinMano } from './textos.ts';
+import { CANTO_TRUCO, NOMBRE_ENVIDO, NOMBRE_TRUCO, textoAnotacion, textoEnvido, textoEvento, textoFinMano } from './textos.ts';
 
 export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
   const v = info.vista!;
@@ -15,6 +16,15 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
   // Con una pantalla compartida conectada, el celular muestra solo la mano (salvo que se pida ver la mesa).
   const [verMesa, setVerMesa] = useState(false);
   const soloMano = info.hayPantalla && !verMesa;
+  // Modo a viva voz
+  const [confirmarCierre, setConfirmarCierre] = useState(false);
+  const [corrigiendo, setCorrigiendo] = useState(false);
+  const aVivaVoz = v.config.cantos === 'voz';
+  const nombreEquipo = (eq: Equipo) => (eq === miEquipo ? 'nosotros' : 'ellos');
+  const anotar = (anotacion: Anotacion) => {
+    enviar({ tipo: 'anotar', anotacion });
+    setCorrigiendo(false);
+  };
 
   const otros = v.jugadores.map((j, i) => ({ ...j, i })).filter((j) => j.i !== yo);
   const sello = selloActual(v);
@@ -121,6 +131,27 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
             {NOMBRE_ENVIDO[canto]}
           </button>
         ))}
+        {a.cerrarMano &&
+          (confirmarCierre ? (
+            <>
+              <button
+                className="boton boton-principal"
+                onClick={() => {
+                  enviar({ tipo: 'cerrarMano' });
+                  setConfirmarCierre(false);
+                }}
+              >
+                Sí, terminó
+              </button>
+              <button className="boton" onClick={() => setConfirmarCierre(false)}>
+                Seguir jugando
+              </button>
+            </>
+          ) : (
+            <button className="boton-texto" onClick={() => setConfirmarCierre(true)}>
+              Se terminó la mano (no quiero, al mazo)
+            </button>
+          ))}
         {a.irseAlMazo && (
           <button className="boton boton-tenue" onClick={() => enviar({ tipo: 'irseAlMazo' })}>
             Me voy al mazo
@@ -128,11 +159,25 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
         )}
       </nav>
 
-      {m.fin && v.ganador === null && (
+      {a.anotar && (!m.fin || corrigiendo) && (
+        <div className="cartel-fin">
+          <Anotador v={v} miEquipo={miEquipo} anotar={anotar} cancelar={m.fin ? () => setCorrigiendo(false) : undefined} />
+        </div>
+      )}
+      {v.mano.aAnotar && !m.fin && !a.anotar && <p className="estado">Anotando los puntos…</p>}
+
+      {m.fin && v.ganador === null && !corrigiendo && (
         <div className="cartel-fin" role="dialog" aria-label="Fin de la mano">
           <div className="panel">
-            <p className="cartel-titulo">{textoFinMano(v, miEquipo)}</p>
+            <p className="cartel-titulo">
+              {m.fin.motivo === 'anotado' ? textoAnotacion(v, nombreEquipo) : textoFinMano(v, miEquipo)}
+            </p>
             {textoEnvido(v, miEquipo) && <p>{textoEnvido(v, miEquipo)}</p>}
+            {a.anotar && (
+              <button className="boton-texto" onClick={() => setCorrigiendo(true)}>
+                Corregir lo anotado
+              </button>
+            )}
             {a.siguienteMano && (
               <button className="boton boton-principal" onClick={() => enviar({ tipo: 'siguienteMano' })}>
                 Siguiente mano
@@ -142,7 +187,7 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
         </div>
       )}
 
-      {v.ganador !== null && (
+      {v.ganador !== null && !corrigiendo && (
         <div className="cartel-fin" role="dialog" aria-label="Fin de la partida">
           <div className="panel">
             <p className="titulo-cartel cartel-ganador">{v.ganador === miEquipo ? '¡Ganamos!' : 'Ganaron ellos'}</p>
@@ -150,6 +195,12 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
               {v.puntos[miEquipo]} a {v.puntos[(1 - miEquipo) as Equipo]}
             </p>
             {textoEnvido(v, miEquipo) && <p>{textoEnvido(v, miEquipo)}</p>}
+            {aVivaVoz && textoAnotacion(v, nombreEquipo) && <p>{textoAnotacion(v, nombreEquipo)}</p>}
+            {a.anotar && (
+              <button className="boton-texto" onClick={() => setCorrigiendo(true)}>
+                Corregir lo anotado
+              </button>
+            )}
             {info.soyAnfitrion ? (
               <button className="boton boton-principal" onClick={() => room.send('empezar')}>
                 Jugar otra

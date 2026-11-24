@@ -311,3 +311,63 @@ describe('vista', () => {
     expect(v.acciones.jugarCarta).toBe(false);
   });
 });
+
+describe('modo a viva voz', () => {
+  const voz = (puntosParaGanar: 15 | 30 = 30) => partidaCon([FUERTE, DEBIL], { cantos: 'voz', puntosParaGanar });
+  const anotar = (jugador: number, mano: [0 | 1, 1 | 2 | 3 | 4], envido: [0 | 1, number] | null = null): Accion => ({
+    tipo: 'anotar',
+    jugador,
+    anotacion: {
+      mano: { ganador: mano[0], puntos: mano[1] },
+      envido: envido && { ganador: envido[0], puntos: envido[1] },
+    },
+  });
+
+  it('no hay botones de canto', () => {
+    const p = voz();
+    expect(aplicar(p, truco(0))).toEqual({ ok: false, error: 'En esta mesa los cantos son a viva voz' });
+    expect(vistaDe(p, 0).acciones).toMatchObject({ truco: null, envido: [], cerrarMano: true, anotar: false });
+  });
+
+  it('al terminar las bazas no suma solo: espera que se anote', () => {
+    let p = voz();
+    p = jugar(p, tira(0, c(1, 'espada')), tira(1, c(4, 'copa')), tira(0, c(7, 'espada')), tira(1, c(5, 'copa')));
+    expect(p.mano.aAnotar).toEqual({ ganadorBazas: 0 });
+    expect(p.mano.fin).toBeNull();
+    expect(p.puntos).toEqual([0, 0]);
+    expect(aplicar(p, { tipo: 'siguienteMano' }).ok).toBe(false);
+    // La vista muestra los tantos para ayudar con el envido
+    expect(vistaDe(p, 1).mano.tantos).toEqual([28, 29]);
+  });
+
+  it('anotar suma mano y envido, y se puede corregir antes de la mano siguiente', () => {
+    let p = jugar(voz(), { tipo: 'cerrarMano', jugador: 1 });
+    expect(aplicar(p, tira(0, c(1, 'espada'))).ok).toBe(false);
+    p = jugar(p, anotar(1, [0, 2], [1, 2]));
+    expect(p.puntos).toEqual([2, 2]);
+    expect(p.mano.fin?.motivo).toBe('anotado');
+    p = jugar(p, anotar(0, [0, 3], null)); // corrección
+    expect(p.puntos).toEqual([3, 0]);
+    p = jugar(p, { tipo: 'siguienteMano' });
+    expect(p.mano.anotacion).toBeNull();
+    expect(aplicar(p, anotar(0, [0, 1])).ok).toBe(false);
+  });
+
+  it('valida lo que se anota', () => {
+    const p = jugar(voz(15), { tipo: 'cerrarMano', jugador: 0 });
+    expect(aplicar(p, anotar(0, [0, 5 as 4])).ok).toBe(false);
+    expect(aplicar(p, anotar(0, [0, 1], [1, 16]))).toEqual({ ok: false, error: 'Los puntos del envido van de 1 a 15' });
+  });
+
+  it('gana quien llega primero, contando el envido antes que la mano', () => {
+    let p = voz(15);
+    p.puntos = [13, 14];
+    p = jugar(p, { tipo: 'cerrarMano', jugador: 0 }, anotar(0, [1, 1], [0, 2]));
+    expect(p.ganador).toBe(0); // el envido lleva al equipo 0 a 15 antes que la mano al 1
+  });
+
+  it('en el modo con botones no se anota', () => {
+    const p = partidaCon([FUERTE, DEBIL]);
+    expect(aplicar(p, { tipo: 'cerrarMano', jugador: 0 }).ok).toBe(false);
+  });
+});

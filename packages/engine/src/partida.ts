@@ -12,6 +12,17 @@ export type NivelTruco = 0 | 1 | 2 | 3;
 export interface Config {
   jugadores: 2 | 4;
   puntosParaGanar: 15 | 30;
+  /**
+   * 'sistema': los cantos se hacen con botones y el sistema lleva la cuenta.
+   * 'voz': se canta en voz alta; el sistema maneja las cartas y al final de la mano se anotan los puntos.
+   */
+  cantos?: 'sistema' | 'voz';
+}
+
+/** Lo que se anota al final de una mano en el modo a viva voz. */
+export interface Anotacion {
+  mano: { ganador: Equipo; puntos: 1 | 2 | 3 | 4 };
+  envido: { ganador: Equipo; puntos: number } | null;
 }
 
 export interface Jugada {
@@ -57,9 +68,11 @@ export type Evento =
   | { tipo: 'mazo'; jugador: number }
   | { tipo: 'baza'; numero: number; resultado: Equipo | 'parda' }
   | { tipo: 'envidoResuelto'; resultado: ResultadoEnvido }
-  | { tipo: 'finMano'; ganador: Equipo; puntos: number; motivo: MotivoFin };
+  | { tipo: 'finMano'; ganador: Equipo; puntos: number; motivo: MotivoFin }
+  | { tipo: 'cierre'; jugador: number }
+  | { tipo: 'anotado'; jugador: number; anotacion: Anotacion };
 
-export type MotivoFin = 'bazas' | 'noQuiero' | 'mazo' | 'finPartida';
+export type MotivoFin = 'bazas' | 'noQuiero' | 'mazo' | 'finPartida' | 'anotado';
 
 export interface Mano {
   numero: number;
@@ -75,6 +88,10 @@ export interface Mano {
   truco: EstadoTruco;
   envido: EstadoEnvido;
   fin: { ganador: Equipo; puntos: number; motivo: MotivoFin } | null;
+  /** Modo a viva voz: la mano terminó y falta anotar los puntos. */
+  aAnotar: { ganadorBazas: Equipo | null } | null;
+  /** Modo a viva voz: lo anotado (se puede corregir hasta la mano siguiente). */
+  anotacion: Anotacion | null;
   eventos: Evento[];
 }
 
@@ -94,6 +111,8 @@ export type Accion =
   | { tipo: 'cantarEnvido'; jugador: number; canto: CantoEnvido }
   | { tipo: 'responder'; jugador: number; quiero: boolean }
   | { tipo: 'irseAlMazo'; jugador: number }
+  | { tipo: 'cerrarMano'; jugador: number }
+  | { tipo: 'anotar'; jugador: number; anotacion: Anotacion }
   | { tipo: 'siguienteMano' };
 
 export type Resultado = { ok: true; partida: Partida } | { ok: false; error: string };
@@ -173,6 +192,8 @@ function repartir(p: Partida, reparte: number, numero: number): void {
     truco: { nivel: 0, puedeSubir: null, pendiente: null },
     envido: { cadena: [], pendiente: null, resultado: null },
     fin: null,
+    aAnotar: null,
+    anotacion: null,
     eventos: [],
   };
 }
@@ -187,10 +208,15 @@ export function validar(p: Partida, a: Accion): string | null {
     if (!m.fin) return 'La mano todavía no terminó';
     return null;
   }
+  const voz = p.config.cantos === 'voz';
+  if (a.tipo === 'anotar') return validarAnotacion(p, a);
   if (p.ganador !== null) return 'La partida terminó';
-  if (m.fin) return 'La mano terminó';
-  if (!['jugarCarta', 'cantarTruco', 'cantarEnvido', 'responder', 'irseAlMazo'].includes(a.tipo)) {
+  if (m.fin || m.aAnotar) return 'La mano terminó';
+  if (!['jugarCarta', 'cantarTruco', 'cantarEnvido', 'responder', 'irseAlMazo', 'cerrarMano'].includes(a.tipo)) {
     return 'Acción desconocida';
+  }
+  if (voz && ['cantarTruco', 'cantarEnvido', 'responder', 'irseAlMazo'].includes(a.tipo)) {
+    return 'En esta mesa los cantos son a viva voz';
   }
   if (!Number.isInteger(a.jugador) || a.jugador < 0 || a.jugador >= cantidad(p)) {
     return 'Jugador inválido';
@@ -206,6 +232,9 @@ export function validar(p: Partida, a: Accion): string | null {
       if (!m.enMano[a.jugador]!.some((c) => mismaCarta(c, a.carta))) return 'No tenés esa carta';
       return null;
     }
+    case 'cerrarMano':
+      if (!voz) return 'En esta mesa la mano se cierra con los cantos';
+      return null;
     case 'irseAlMazo': {
       if (hayCanto) return 'Hay un canto esperando respuesta';
       if (m.turno !== a.jugador) return 'No es tu turno';
@@ -262,6 +291,24 @@ export function validar(p: Partida, a: Accion): string | null {
   }
 }
 
+function validarAnotacion(p: Partida, a: Extract<Accion, { tipo: 'anotar' }>): string | null {
+  if (p.config.cantos !== 'voz') return 'En esta mesa los puntos los cuenta el sistema';
+  if (!Number.isInteger(a.jugador) || a.jugador < 0 || a.jugador >= cantidad(p)) return 'Jugador inválido';
+  if (!p.mano.aAnotar) return 'Todavía no terminó la mano';
+  const n = a.anotacion;
+  const esEquipo = (e: unknown) => e === 0 || e === 1;
+  if (typeof n !== 'object' || n === null || typeof n.mano !== 'object' || n.mano === null) return 'Anotación inválida';
+  if (!esEquipo(n.mano.ganador) || ![1, 2, 3, 4].includes(n.mano.puntos)) return 'Los puntos de la mano van de 1 a 4';
+  if (n.envido !== null) {
+    if (typeof n.envido !== 'object' || !esEquipo(n.envido.ganador)) return 'Anotación inválida';
+    const tope = p.config.puntosParaGanar;
+    if (!Number.isInteger(n.envido.puntos) || n.envido.puntos < 1 || n.envido.puntos > tope) {
+      return `Los puntos del envido van de 1 a ${tope}`;
+    }
+  }
+  return null;
+}
+
 function puedeSeguirCadena(cadena: CantoEnvido[], canto: CantoEnvido): string | null {
   if (cadena.includes('faltaEnvido')) return 'Después de la falta no se puede subir';
   if (canto === 'faltaEnvido') return null;
@@ -289,6 +336,15 @@ export function aplicar(partida: Partida, a: Accion): Resultado {
 
     case 'jugarCarta':
       jugarCarta(p, a.jugador, a.carta);
+      break;
+
+    case 'cerrarMano':
+      m.aAnotar = { ganadorBazas: null };
+      m.eventos.push({ tipo: 'cierre', jugador: a.jugador });
+      break;
+
+    case 'anotar':
+      anotar(p, a.jugador, a.anotacion);
       break;
 
     case 'irseAlMazo':
@@ -360,7 +416,12 @@ function jugarCarta(p: Partida, jugador: number, carta: Carta): void {
     equipoDe(m.mano),
   );
   if (ganador !== null) {
-    terminarMano(p, ganador, valorMano(m), 'bazas');
+    if (p.config.cantos === 'voz') {
+      // A viva voz: el sistema no sabe lo que se cantó; se anota al final.
+      m.aAnotar = { ganadorBazas: ganador };
+    } else {
+      terminarMano(p, ganador, valorMano(m), 'bazas');
+    }
     return;
   }
   m.bazas.push({ jugadas: [], resultado: null });
@@ -446,6 +507,40 @@ function terminarMano(p: Partida, ganador: Equipo, puntos: number, motivo: Motiv
   m.fin = { ganador, puntos, motivo };
   m.eventos.push({ tipo: 'finMano', ganador, puntos, motivo });
   sumar(p, ganador, puntos);
+}
+
+function anotar(p: Partida, jugador: number, n: Anotacion): void {
+  const m = p.mano;
+  const valores = (x: Anotacion): [number, number] => {
+    const r: [number, number] = [0, 0];
+    r[x.mano.ganador] += x.mano.puntos;
+    if (x.envido) r[x.envido.ganador] += x.envido.puntos;
+    return r;
+  };
+  // Corrección: se descuenta lo anotado antes.
+  if (m.anotacion) {
+    const [a, b] = valores(m.anotacion);
+    p.puntos[0] -= a;
+    p.puntos[1] -= b;
+  }
+  const anotacion: Anotacion = {
+    mano: { ganador: n.mano.ganador, puntos: n.mano.puntos },
+    envido: n.envido ? { ganador: n.envido.ganador, puntos: n.envido.puntos } : null,
+  };
+  const [a, b] = valores(anotacion);
+  p.puntos[0] += a;
+  p.puntos[1] += b;
+  m.anotacion = anotacion;
+  m.fin = { ganador: anotacion.mano.ganador, puntos: anotacion.mano.puntos, motivo: 'anotado' };
+  m.eventos.push({ tipo: 'anotado', jugador, anotacion });
+  // El envido se cuenta primero: si con él alguien llega, gana ese equipo.
+  const meta = p.config.puntosParaGanar;
+  const antesDeLaMano: [number, number] = [p.puntos[0], p.puntos[1]];
+  antesDeLaMano[anotacion.mano.ganador] -= anotacion.mano.puntos;
+  if (antesDeLaMano[0] >= meta) p.ganador = 0;
+  else if (antesDeLaMano[1] >= meta) p.ganador = 1;
+  else if (p.puntos[anotacion.mano.ganador] >= meta) p.ganador = anotacion.mano.ganador;
+  else p.ganador = null;
 }
 
 function sumar(p: Partida, equipo: Equipo, puntos: number): void {

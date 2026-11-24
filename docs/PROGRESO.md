@@ -19,6 +19,9 @@ Bitácora del proyecto. Lo de arriba es lo que viene; lo tildado ya está hecho.
 
 ## Fase 2
 
+- [x] Modo "cantos a viva voz" (por defecto): se canta en voz alta y se anotan los puntos al final de cada mano
+- [ ] Cantos por reconocimiento de voz (descartado por ahora: se eligió anotar a mano, más natural y confiable)
+
 - [ ] Flor (opcional por mesa)
 - [x] Pantalla compartida para TV (link `?mesa=CODIGO&pantalla=1`; con pantalla conectada, el celu muestra solo la mano)
 - [ ] Animaciones y sonidos
@@ -26,5 +29,7 @@ Bitácora del proyecto. Lo de arriba es lo que viene; lo tildado ya está hecho.
 - [ ] Desplegar en el servidor (Docker rootless detrás del proxy)
 
 ## Notas
+
+- 2026-11-24: en lugar de reconocer la voz de cada jugador (complejo y poco confiable en una mesa con ruido) se eligió el modo a viva voz con anotador al final de la mano, idea del usuario.
 
 - 2026-11-23: se decidió empezar de cero en lugar de seguir truco4ar; de ahí se tomó la visión. Se corrigieron dos reglas que estaban mal allá (empate de envido y falta envido).

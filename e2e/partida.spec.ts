@@ -31,6 +31,7 @@ test('dos jugadores arman la mesa y juegan una mano con truco', async ({ browser
   await expect(ana.getByRole('heading', { name: 'Truco' })).toBeVisible();
   await foto(ana, '01-inicio');
   await ana.getByLabel('Tu nombre').fill('Ana');
+  await ana.getByRole('button', { name: 'Con botones' }).click();
   await ana.locator('form .boton-principal').click();
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
   expect(codigo).toMatch(/^[A-Z0-9]{4}$/);
@@ -101,6 +102,7 @@ test('una pantalla compartida muestra la mesa y los celulares solo la mano', asy
 
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
+  await ana.getByRole('button', { name: 'Con botones' }).click();
   await ana.locator('form .boton-principal').click();
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
 
@@ -136,4 +138,54 @@ test('una pantalla compartida muestra la mesa y los celulares solo la mano', asy
   // Se puede pedir ver la mesa en el celular igual
   await ana.getByRole('button', { name: 'Ver la mesa acá también' }).click();
   await expect(ana.locator('.baza-cartas .carta')).toHaveCount(2);
+});
+
+test('a viva voz: se juegan las cartas y al final se anotan los puntos', async ({ browser }) => {
+  const ana = await jugador(browser);
+  const beto = await jugador(browser);
+  await ana.goto('/');
+  await ana.getByLabel('Tu nombre').fill('Ana');
+  await foto(ana, '20-inicio-con-cantos');
+  await ana.locator('form .boton-principal').click(); // a viva voz es el modo por defecto
+  const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
+  await beto.goto(`/?mesa=${codigo}`);
+  await beto.getByLabel('Tu nombre').fill('Beto');
+  await beto.locator('form .boton-principal').click();
+  await ana.getByRole('button', { name: 'Empezar' }).click();
+
+  // No hay botones de canto: solo las cartas
+  await expect(ana.locator('.mi-mano .carta')).toHaveCount(3);
+  await expect(ana.getByRole('button', { name: 'Truco', exact: true })).toHaveCount(0);
+  await foto(ana, '21-voz-mesa');
+
+  // Se juega hasta que las bazas definen
+  for (let i = 0; i < 6; i++) {
+    if (await ana.locator('.anotador').count()) break;
+    expect(await tirarAlguna([ana, beto])).toBe(true);
+    await ana.waitForTimeout(150);
+  }
+  await expect(ana.locator('.anotador')).toBeVisible();
+  await expect(ana.locator('.anotador')).toContainText('(por las bazas)');
+
+  // Ana anota: la mano valía truco, y hubo envido de 2
+  await ana.getByRole('button', { name: /^Truco/ }).click();
+  await ana.locator('.anotador').getByRole('button', { name: 'Sí', exact: true }).click();
+  await expect(ana.locator('.anotador-tantos')).toContainText('Ana');
+  await ana.locator('.anotador').getByRole('button', { name: '2', exact: true }).click();
+  await foto(ana, '22-anotador');
+  await ana.getByRole('button', { name: 'Anotar' }).click();
+
+  // Los dos ven lo anotado y el puntaje suma 4 entre mano y envido
+  for (const p of [ana, beto]) await expect(p.locator('.cartel-titulo')).toContainText('Mano para');
+  const nos = Number(await ana.locator('.tanteador strong').first().textContent());
+  const ellos = Number(await ana.locator('.tanteador strong').last().textContent());
+  expect(nos + ellos).toBe(4);
+  await foto(beto, '23-anotado');
+
+  // Siguiente mano; y cortar una mano a mitad ("no quiero") lleva al anotador
+  await beto.getByRole('button', { name: 'Siguiente mano' }).click();
+  await expect(ana.locator('.mi-mano .carta')).toHaveCount(3);
+  await ana.getByRole('button', { name: /Se terminó la mano/ }).click();
+  await ana.getByRole('button', { name: 'Sí, terminó' }).click();
+  await expect(beto.locator('.anotador')).toBeVisible();
 });

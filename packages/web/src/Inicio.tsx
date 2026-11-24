@@ -8,6 +8,7 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
   const [codigo, setCodigo] = useState(codigoInicial);
   const [jugadores, setJugadores] = useState<2 | 4>(2);
   const [puntos, setPuntos] = useState<15 | 30>(30);
+  const [cantos, setCantos] = useState<'voz' | 'sistema'>('voz');
   const [modo, setModo] = useState<'unirse' | 'crear'>(codigoInicial ? 'unirse' : 'crear');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -33,7 +34,7 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
     setOcupado(true);
     try {
       const room =
-        modo === 'crear' ? await crearMesa(nombre.trim(), { jugadores, puntos }) : await unirse(codigo, nombre.trim());
+        modo === 'crear' ? await crearMesa(nombre.trim(), { jugadores, puntos, cantos }) : await unirse(codigo, nombre.trim());
       alEntrar(room);
     } catch (err) {
       setError(mensajeDeError(err));
@@ -86,6 +87,20 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
               <legend>Se juega a</legend>
               <Opcion valor={15} actual={puntos} cambiar={setPuntos} texto="15 puntos" />
               <Opcion valor={30} actual={puntos} cambiar={setPuntos} texto="30 puntos" />
+            </fieldset>
+            <fieldset className="opciones">
+              <legend>Los cantos</legend>
+              <button type="button" className="opcion" aria-pressed={cantos === 'voz'} onClick={() => setCantos('voz')}>
+                A viva voz
+              </button>
+              <button type="button" className="opcion" aria-pressed={cantos === 'sistema'} onClick={() => setCantos('sistema')}>
+                Con botones
+              </button>
+              <p className="nota opciones-nota">
+                {cantos === 'voz'
+                  ? 'Se canta en voz alta y al final de cada mano se anotan los puntos.'
+                  : 'Cada canto se toca en el celular y el sistema lleva la cuenta.'}
+              </p>
             </fieldset>
           </>
         ) : (

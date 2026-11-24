@@ -41,6 +41,7 @@ export class MesaRoom extends Room {
     this.config = {
       jugadores: opciones?.jugadores === 4 ? 4 : 2,
       puntosParaGanar: opciones?.puntos === 15 ? 15 : 30,
+      cantos: opciones?.cantos === 'sistema' ? 'sistema' : 'voz',
     };
     this.roomId = codigoNuevo();
     this.asientos = Array.from({ length: this.config.jugadores }, () => null);

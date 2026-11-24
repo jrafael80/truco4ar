@@ -101,6 +101,11 @@ El jugador en turno puede irse al mazo: su equipo abandona la mano y el rival su
 
 Gana el primer equipo que llega a 15 o 30 (se elige al crear la mesa). Los puntos se suman en el orden en que se ganan (el envido antes que la mano), y la partida termina apenas un equipo llega.
 
+## Modo de cantos (se elige al crear la mesa)
+
+- **A viva voz (por defecto).** Se canta en voz alta, como con cartas de verdad. El sistema maneja solo las cartas: reparte, controla turnos y bazas. Si la mano se corta antes de tiempo (no quiero, al mazo), cualquiera la da por terminada. Al final de cada mano alguien **anota** quién se llevó la mano, cuánto valía (1 a 4) y el envido si lo hubo; para ayudar, el sistema sugiere el ganador por las bazas y muestra el tanto de cada jugador. Lo anotado se puede corregir hasta que empieza la mano siguiente. El envido se cuenta antes que la mano para ver quién llegó primero.
+- **Con botones.** Cada canto se toca en el celular y el sistema aplica todas las reglas de este documento y lleva la cuenta solo.
+
 ## Para más adelante
 
 - **Flor** (opcional por mesa): tres cartas del mismo palo; flor, contraflor y contraflor al resto.
