@@ -2,10 +2,12 @@ import { Client, type Room } from '@colyseus/sdk';
 import type { OpcionesMesa } from '@truco/engine';
 
 // En desarrollo la web la sirve Vite (5173) y el servidor está en 2567.
-// Compilada, la sirve el mismo servidor del juego.
+// Compilada, la sirve el mismo servidor del juego, en la misma carpeta que la
+// página: en la raíz o detrás de un prefijo como /truco/.
+const carpeta = location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1);
 const endpoint = import.meta.env.DEV
   ? `${location.protocol}//${location.hostname}:2567`
-  : location.origin;
+  : `${location.origin}${carpeta}`;
 
 const cliente = new Client(endpoint);
 
