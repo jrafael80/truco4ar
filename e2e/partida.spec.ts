@@ -31,6 +31,7 @@ test('dos jugadores arman la mesa y juegan una mano con truco', async ({ browser
   await expect(ana.getByRole('heading', { name: 'Truco' })).toBeVisible();
   await foto(ana, '01-inicio');
   await ana.getByLabel('Tu nombre').fill('Ana');
+  await ana.getByRole('button', { name: '2, mano a mano' }).click();
   await ana.getByRole('button', { name: 'Canto declarado' }).click();
   await ana.locator('form .boton-principal').click();
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
@@ -80,6 +81,7 @@ test('al recargar la página se vuelve a la mesa', async ({ browser }) => {
   const ana = await jugador(browser);
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
+  await ana.getByRole('button', { name: '2, mano a mano' }).click();
   await ana.locator('form .boton-principal').click();
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
   await ana.reload();
@@ -102,6 +104,7 @@ test('una pantalla compartida muestra la mesa y los celulares solo la mano', asy
 
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
+  await ana.getByRole('button', { name: '2, mano a mano' }).click();
   await ana.getByRole('button', { name: 'Canto declarado' }).click();
   await ana.locator('form .boton-principal').click();
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
@@ -145,6 +148,7 @@ test('puntos declarados: se juegan las cartas y al final se anotan los puntos', 
   const beto = await jugador(browser);
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
+  await ana.getByRole('button', { name: '2, mano a mano' }).click();
   await foto(ana, '20-inicio-con-cantos');
   await ana.locator('form .boton-principal').click(); // puntos declarados es el modo por defecto
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();

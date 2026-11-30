@@ -6,9 +6,9 @@ import { IconoPalo } from './Carta.tsx';
 export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alEntrar: (r: Room) => void }) {
   const [nombre, setNombre] = useState(nombreGuardado());
   const [codigo, setCodigo] = useState(codigoInicial);
-  const [jugadores, setJugadores] = useState<2 | 4 | 6>(2);
+  const [jugadores, setJugadores] = useState<2 | 4 | 6>(6);
   const [puntos, setPuntos] = useState<18 | 24 | 30>(30);
-  const [sinSotas, setSinSotas] = useState(false);
+  const [sinSotas, setSinSotas] = useState(true);
   const [flor, setFlor] = useState(false);
   const [pica, setPica] = useState(true);
   const [picaDesde, setPicaDesde] = useState(5);
@@ -93,24 +93,24 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
           <>
             <fieldset className="opciones opciones-3">
               <legend>Jugadores</legend>
-              <Opcion valor={2} actual={jugadores} cambiar={setJugadores} texto="2, mano a mano" />
-              <Opcion valor={4} actual={jugadores} cambiar={setJugadores} texto="4, en parejas" />
               <Opcion valor={6} actual={jugadores} cambiar={setJugadores} texto="6, tres contra tres" />
+              <Opcion valor={4} actual={jugadores} cambiar={setJugadores} texto="4, en parejas" />
+              <Opcion valor={2} actual={jugadores} cambiar={setJugadores} texto="2, mano a mano" />
             </fieldset>
             <fieldset className="opciones opciones-3">
               <legend>Se juega a</legend>
-              <Opcion valor={18} actual={puntos} cambiar={setPuntos} texto="9 y 9" />
-              <Opcion valor={24} actual={puntos} cambiar={setPuntos} texto="12 y 12" />
               <Opcion valor={30} actual={puntos} cambiar={setPuntos} texto="15 y 15" />
+              <Opcion valor={24} actual={puntos} cambiar={setPuntos} texto="12 y 12" />
+              <Opcion valor={18} actual={puntos} cambiar={setPuntos} texto="9 y 9" />
               <p className="nota opciones-nota">Malas y buenas.</p>
             </fieldset>
             <fieldset className="opciones">
               <legend>Mazo</legend>
-              <button type="button" className="opcion" aria-pressed={!sinSotas} onClick={() => setSinSotas(false)}>
-                Con sotas
-              </button>
               <button type="button" className="opcion" aria-pressed={sinSotas} onClick={() => setSinSotas(true)}>
                 Sin sotas
+              </button>
+              <button type="button" className="opcion" aria-pressed={!sinSotas} onClick={() => setSinSotas(false)}>
+                Con sotas
               </button>
             </fieldset>
             {jugadores === 6 && (
