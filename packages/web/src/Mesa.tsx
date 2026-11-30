@@ -2,7 +2,8 @@ import type { Room } from '@colyseus/sdk';
 import { useState } from 'react';
 import type { AccionCliente, Anotacion, Baza, Equipo, InfoMesa, Vista } from '@truco/engine';
 import { Anotador } from './Anotador.tsx';
-import { Carta, Dorso } from './Carta.tsx';
+import { Carta } from './Carta.tsx';
+import { MesaRedonda } from './MesaRedonda.tsx';
 import { CANTO_TRUCO, NOMBRE_ENVIDO, NOMBRE_TRUCO, malasBuenas, textoPartida, textoAnotacion, textoEnvido, textoEvento, textoFinMano } from './textos.ts';
 
 export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
@@ -26,7 +27,6 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
     setCorrigiendo(false);
   };
 
-  const otros = v.jugadores.map((j, i) => ({ ...j, i })).filter((j) => j.i !== yo);
   const sello = selloActual(v);
   const eventos = m.eventos
     .map((e) => textoEvento(e, v))
@@ -49,23 +49,19 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
         </div>
       </header>
 
-      <ul className="rivales">
-        {otros.map((j) => (
-          <li key={j.i} className={`rival ${m.turno === j.i && !m.fin ? 'rival-turno' : ''}`}>
-            <span className="rival-nombre">
-              <span className={`marca-equipo equipo-${j.equipo}`} aria-hidden />
-              {j.nombre}
-              {j.equipo === miEquipo && ' (compañero)'}
-            </span>
-            <span className="rival-cartas" aria-label={`${j.cartasEnMano} cartas`}>
-              {Array.from({ length: j.cartasEnMano }, (_, k) => (
-                <Dorso key={k} />
-              ))}
-            </span>
-            {info.asientos[j.i] && !info.asientos[j.i]!.conectado && <span className="asiento-estado">sin conexión</span>}
-          </li>
-        ))}
-      </ul>
+      <MesaRedonda
+        sillas={v.jugadores.map((j, i) => ({
+          nombre: j.nombre,
+          equipo: j.equipo,
+          conectado: info.asientos[i]?.conectado,
+          cartas: i === yo ? undefined : j.cartasEnMano,
+        }))}
+        abajo={yo ?? 0}
+        yo={yo}
+        turno={m.fin || m.aAnotar ? null : m.turno}
+        mano={m.mano}
+        reparte={m.reparte}
+      />
 
       <section className={`pano ${soloMano ? 'pano-compacto' : ''}`} aria-label="Mesa">
         {!soloMano && (

@@ -118,7 +118,7 @@ test('una pantalla compartida muestra la mesa y los celulares solo la mano', asy
   await foto(tele, '10-tele-espera');
 
   await ana.getByRole('button', { name: 'Empezar' }).click();
-  await expect(tele.locator('.tablero-jugadores')).toContainText('Ana');
+  await expect(tele.locator('.mesa-redonda')).toContainText('Ana');
   // En el celular, la mesa queda en la pantalla
   await expect(ana.getByText('La mesa está en la pantalla compartida.')).toBeVisible();
   await expect(ana.locator('.mi-mano .carta')).toHaveCount(3);

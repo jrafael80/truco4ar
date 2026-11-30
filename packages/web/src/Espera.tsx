@@ -2,6 +2,7 @@ import type { Room } from '@colyseus/sdk';
 import type { InfoMesa } from '@truco/engine';
 import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
+import { MesaRedonda } from './MesaRedonda.tsx';
 import { textoPartida } from './textos.ts';
 
 export function Espera({ info, room, salir }: { info: InfoMesa; room: Room; salir: () => void }) {
@@ -20,7 +21,7 @@ export function Espera({ info, room, salir }: { info: InfoMesa; room: Room; sali
     }
   }
 
-  const equipos = info.config.jugadores === 4;
+  const equipos = info.config.jugadores > 2;
 
   return (
     <main className="espera">
@@ -42,19 +43,22 @@ export function Espera({ info, room, salir }: { info: InfoMesa; room: Room; sali
           {info.config.jugadores} jugadores, a {textoPartida(info.config.puntosParaGanar)}
           {info.config.sinSotas && ', sin sotas'}
         </h2>
-        <ol className="asientos">
-          {info.asientos.map((a, i) => (
-            <li key={i} className={a ? '' : 'asiento-libre'}>
-              <span className={`marca-equipo equipo-${i % 2}`} aria-hidden />
-              <span className="asiento-nombre">
-                {a ? a.nombre : 'Libre'}
-                {i === info.yo && ' (vos)'}
-              </span>
-              {equipos && <span className="asiento-equipo">Pareja {(i % 2) + 1}</span>}
-              {a && !a.conectado && <span className="asiento-estado">sin conexión</span>}
-            </li>
-          ))}
-        </ol>
+        <div className="asientos">
+          <MesaRedonda
+            sillas={info.asientos.map((a, i) => ({
+              nombre: a?.nombre ?? null,
+              equipo: (i % 2) as 0 | 1,
+              conectado: a?.conectado,
+            }))}
+            abajo={info.yo ?? 0}
+            yo={info.yo}
+            mano={0}
+            alElegir={info.yo !== null ? (i) => room.send('sentarse', i) : undefined}
+          />
+          <p className="nota">
+            {equipos ? 'Las parejas se sientan alternadas. ' : ''}Se juega hacia la derecha. Tocá un lugar libre para cambiarte.
+          </p>
+        </div>
 
         {info.soyAnfitrion ? (
           <button className="boton boton-principal" disabled={faltan > 0} onClick={() => room.send('empezar')}>

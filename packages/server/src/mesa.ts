@@ -50,6 +50,7 @@ export class MesaRoom extends Room {
     this.maxClients = this.config.jugadores + 4;
 
     this.onMessage('empezar', (client) => this.empezar(client));
+    this.onMessage('sentarse', (client, asiento: number) => this.sentarse(client, asiento));
     this.onMessage('accion', (client, accion: AccionCliente) => this.accion(client, accion));
   }
 
@@ -106,6 +107,18 @@ export class MesaRoom extends Room {
     if (this.anfitrion === client.sessionId) {
       this.anfitrion = this.asientos.find((a) => a?.sessionId)?.sessionId ?? null;
     }
+    this.enviar();
+  }
+
+  /** Antes de empezar, cada uno puede cambiarse a una silla libre. */
+  private sentarse(client: Client, asiento: number) {
+    if (this.partida) return this.error(client, 'La partida ya empezó');
+    const i = this.indiceDe(client);
+    if (i < 0) return this.error(client, 'No estás sentado en la mesa');
+    if (!Number.isInteger(asiento) || asiento < 0 || asiento >= this.asientos.length) return this.error(client, 'Lugar inválido');
+    if (this.asientos[asiento] !== null) return this.error(client, 'Ese lugar está ocupado');
+    this.asientos[asiento] = this.asientos[i]!;
+    this.asientos[i] = null;
     this.enviar();
   }
 

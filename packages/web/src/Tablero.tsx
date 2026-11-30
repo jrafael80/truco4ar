@@ -2,7 +2,8 @@
 
 import type { Equipo, InfoMesa, Vista } from '@truco/engine';
 import { QRCodeSVG } from 'qrcode.react';
-import { Carta, Dorso } from './Carta.tsx';
+import { Carta } from './Carta.tsx';
+import { MesaRedonda } from './MesaRedonda.tsx';
 import { TantosDeTodos, ganadorEnvido } from './Anotador.tsx';
 import { selloActual } from './Mesa.tsx';
 import { malasBuenas, textoAnotacion, textoEvento, textoPartida } from './textos.ts';
@@ -68,23 +69,19 @@ export function Tablero({ info }: { info: InfoMesa }) {
         </span>
       </header>
 
-      <ul className="tablero-jugadores">
-        {v.jugadores.map((j, i) => (
-          <li key={i} className={`rival ${m.turno === i && !fin ? 'rival-turno' : ''}`}>
-            <span className="rival-nombre">
-              <span className={`marca-equipo equipo-${j.equipo}`} aria-hidden />
-              {j.nombre}
-              {m.mano === i && <span className="tablero-es-mano"> (mano)</span>}
-            </span>
-            <span className="rival-cartas">
-              {Array.from({ length: j.cartasEnMano }, (_, k) => (
-                <Dorso key={k} />
-              ))}
-            </span>
-            {info.asientos[i] && !info.asientos[i]!.conectado && <span className="asiento-estado">sin conexión</span>}
-          </li>
-        ))}
-      </ul>
+      <MesaRedonda
+        tam="grande"
+        sillas={v.jugadores.map((j, i) => ({
+          nombre: j.nombre,
+          equipo: j.equipo,
+          conectado: info.asientos[i]?.conectado,
+          cartas: j.cartasEnMano,
+        }))}
+        abajo={0}
+        turno={fin || m.aAnotar ? null : m.turno}
+        mano={m.mano}
+        reparte={m.reparte}
+      />
 
       <section className="pano tablero-pano" aria-label="Mesa">
         <div className="bazas">

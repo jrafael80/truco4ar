@@ -34,6 +34,7 @@ Al crear la mesa se puede sacar las sotas (los 10), que valen poco: quedan 36 ca
 - 3 cartas a cada jugador. El que reparte rota cada mano.
 - **Mano:** el jugador siguiente al que reparte. Es el primero en jugar y gana los empates de envido.
 - Con 4 jugadores, equipos alternados: asientos 0 y 2 contra 1 y 3.
+- Se juega en sentido antihorario (hacia la derecha). Antes de empezar, cada uno puede cambiarse a una silla libre; la pantalla muestra la mesa redonda con quién reparte, quién es mano y a quién le toca.
 
 ## Bazas y quién gana la mano
 

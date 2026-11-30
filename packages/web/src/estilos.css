@@ -941,3 +941,121 @@ input {
   flex-basis: auto;
   font-size: var(--t-1);
 }
+
+/* ---------------------------------------------------------- mesa redonda */
+
+.mesa-redonda {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2;
+  max-height: 190px;
+  margin-inline: auto;
+}
+
+.mesa-redonda-grande {
+  aspect-ratio: 2.2;
+  max-height: 300px;
+  max-width: 720px;
+}
+
+.mesa-redonda-pano {
+  position: absolute;
+  inset: 22% 20%;
+  border-radius: 50%;
+  background: var(--pano-hondo);
+  border: 2px solid var(--pano-claro);
+  display: grid;
+  place-items: center;
+}
+
+.mesa-redonda-sentido {
+  color: var(--texto-suave);
+  font-size: var(--t-3);
+  opacity: 0.6;
+}
+
+.mesa-redonda-lineas {
+  position: absolute;
+  inset: -28% -25%;
+  width: 150%;
+  height: 156%;
+  overflow: visible;
+}
+
+.mesa-redonda-lineas line {
+  stroke: var(--texto-suave);
+  stroke-width: 0.4;
+  stroke-dasharray: 1.5 1.5;
+  opacity: 0.5;
+}
+
+.silla {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: var(--pano-hondo);
+  border: 2px solid transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--t-0);
+  max-width: 34%;
+  text-align: center;
+}
+
+.mesa-redonda-grande .silla {
+  font-size: var(--t-2);
+  padding: 8px 14px;
+}
+
+.silla-nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.silla-etiquetas {
+  color: var(--texto-suave);
+  font-size: 0.85em;
+}
+
+.silla-cartas {
+  letter-spacing: 2px;
+  color: var(--texto-suave);
+  font-size: 0.8em;
+}
+
+.silla-libre {
+  opacity: 0.7;
+  border-style: dashed;
+  border-color: var(--pano-claro);
+}
+
+.silla-libre .silla-nombre {
+  font-weight: 400;
+}
+
+.silla-elegible {
+  opacity: 1;
+  cursor: pointer;
+  min-height: var(--toque);
+  border-color: var(--oro);
+}
+
+.silla-yo {
+  border-color: var(--pano-claro);
+}
+
+.silla-turno {
+  border-color: var(--oro);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--oro) 35%, transparent);
+}
