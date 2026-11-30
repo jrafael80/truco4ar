@@ -62,6 +62,16 @@ export function tanto(cartas: readonly Carta[]): number {
   return Math.max(0, ...cartas.map(valorEnvido));
 }
 
+/** Flor: las tres cartas del mismo palo. */
+export function tieneFlor(cartas: readonly Carta[]): boolean {
+  return cartas.length === 3 && cartas.every((c) => c.palo === cartas[0]!.palo);
+}
+
+/** Tanto de la flor: 20 más las tres cartas (figuras 0). null si no hay flor. */
+export function tantoFlor(cartas: readonly Carta[]): number | null {
+  return tieneFlor(cartas) ? 20 + cartas.reduce((s, c) => s + valorEnvido(c), 0) : null;
+}
+
 const NOMBRE_NUMERO: Record<Numero, string> = {
   1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7',
   10: 'sota', 11: 'caballo', 12: 'rey',

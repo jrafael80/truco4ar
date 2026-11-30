@@ -27,6 +27,7 @@ export interface OpcionesMesa {
   /** 'voz' (por defecto): se canta en voz alta y se anotan los puntos al final de cada mano. */
   cantos?: Config['cantos'];
   sinSotas?: boolean;
+  flor?: boolean;
 }
 
 /** Opciones al entrar a una mesa. */

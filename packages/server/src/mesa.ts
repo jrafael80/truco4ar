@@ -43,6 +43,7 @@ export class MesaRoom extends Room {
       jugadores: opciones?.jugadores === 4 ? 4 : 2,
       puntosParaGanar: PUNTOS_PARTIDA.find((x) => x === opciones?.puntos) ?? 30,
       sinSotas: opciones?.sinSotas === true,
+      flor: opciones?.flor === true,
       cantos: opciones?.cantos === 'sistema' ? 'sistema' : 'voz',
     };
     this.roomId = codigoNuevo();

@@ -1,4 +1,4 @@
-import type { CantoEnvido, Carta, Evento, MotivoFin, Vista } from '@truco/engine';
+import type { CantoEnvido, CantoFlor, Carta, Evento, MotivoFin, Vista } from '@truco/engine';
 import { nombreCarta } from '@truco/engine';
 
 /** "el 4 de espadas", "la sota de copas". */
@@ -29,6 +29,12 @@ export const NOMBRE_ENVIDO: Record<CantoEnvido, string> = {
   faltaEnvido: 'Falta envido',
 };
 
+export const NOMBRE_FLOR: Record<CantoFlor, string> = {
+  flor: 'Flor',
+  contraflor: 'Contraflor',
+  contraflorAlResto: 'Contraflor al resto',
+};
+
 const MOTIVO: Record<MotivoFin, string> = {
   bazas: 'por las bazas',
   noQuiero: 'porque no se quiso',
@@ -46,7 +52,12 @@ export function textoEvento(e: Evento, v: Vista): string | null {
       return `${n(e.jugador)}: ${CANTO_TRUCO[e.nivel]}`;
     case 'envido':
       return `${n(e.jugador)}: ¡${NOMBRE_ENVIDO[e.canto]}!`;
+    case 'flor':
+      return `${n(e.jugador)}: ¡${NOMBRE_FLOR[e.canto]}!`;
+    case 'florResuelta':
+      return null;
     case 'respuesta':
+      if (e.a === 'flor' && !e.quiero) return `${n(e.jugador)}: Con flor me achico`;
       return `${n(e.jugador)}: ${e.quiero ? '¡Quiero!' : 'No quiero'}`;
     case 'mazo':
       return `${n(e.jugador)} se fue al mazo`;
@@ -80,6 +91,18 @@ export function textoEnvido(v: Vista, miEquipo: 0 | 1): string | null {
   if (!r.querido) return `Envido no querido: ${quien.toLowerCase()} ${puntos}`;
   const tantos = r.tantos!.map((t, j) => `${v.jugadores[j]?.nombre} ${t}`).join(', ');
   return `Envido: ${quien.toLowerCase()} ${puntos} (${tantos})`;
+}
+
+export function textoFlor(v: Vista, miEquipo: 0 | 1): string | null {
+  const r = v.mano.flor?.resultado;
+  if (!r) return null;
+  const quien = r.ganador === miEquipo ? 'ganamos' : 'ganaron ellos';
+  if (!r.querido) return `Flor: ${quien} ${r.puntos} puntos`;
+  const tantos = r.tantos!
+    .map((t, j) => (t === null ? null : `${v.jugadores[j]?.nombre} ${t}`))
+    .filter(Boolean)
+    .join(', ');
+  return `Flor: ${quien} ${r.puntos} puntos (${tantos})`;
 }
 
 /** "Mano para nosotros: 2. Envido para ellos: 2." */

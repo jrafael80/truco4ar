@@ -36,6 +36,8 @@ export function Anotador({
 }) {
   const previa = v.mano.anotacion;
   const sugerido = ganadorEnvido(v);
+  const florEnMesa = v.config.flor === true;
+  const valores: number[] = florEnMesa ? [...new Set([...VALOR_ENVIDO, 3, 4, 6])].sort((a, b) => a - b) : [...VALOR_ENVIDO];
   const falta = v.config.puntosParaGanar - Math.max(v.puntos[0], v.puntos[1]);
 
   const [ganador, setGanador] = useState<Equipo | null>(previa?.mano.ganador ?? v.mano.aAnotar?.ganadorSugerido ?? null);
@@ -81,7 +83,7 @@ export function Anotador({
       </fieldset>
 
       <fieldset className="opciones">
-        <legend>¿Se jugó el envido?</legend>
+        <legend>{florEnMesa ? '¿Se jugó envido o flor?' : '¿Se jugó el envido?'}</legend>
         <button type="button" className="opcion" aria-pressed={!huboEnvido} onClick={() => setHuboEnvido(false)}>
           No
         </button>
@@ -93,7 +95,7 @@ export function Anotador({
       {huboEnvido && (
         <>
           <fieldset className="opciones">
-            <legend>¿Quién ganó el envido?</legend>
+            <legend>{florEnMesa ? '¿Quién lo ganó?' : '¿Quién ganó el envido?'}</legend>
             {([miEquipo, (1 - miEquipo) as Equipo] as const).map((eq) => (
               <button key={eq} type="button" className="opcion" aria-pressed={ganadorEnv === eq} onClick={() => setGanadorEnv(eq)}>
                 {nombre(eq)}
@@ -102,12 +104,12 @@ export function Anotador({
           </fieldset>
           <fieldset className="opciones opciones-4">
             <legend>¿Cuántos puntos?</legend>
-            {VALOR_ENVIDO.map((n) => (
+            {valores.map((n) => (
               <button key={n} type="button" className="opcion" aria-pressed={puntosEnv === n} onClick={() => setPuntosEnv(n)}>
                 {n}
               </button>
             ))}
-            <button type="button" className="opcion" aria-pressed={puntosEnv === falta && !(VALOR_ENVIDO as readonly number[]).includes(falta)} onClick={() => setPuntosEnv(falta)}>
+            <button type="button" className="opcion" aria-pressed={puntosEnv === falta && !valores.includes(falta)} onClick={() => setPuntosEnv(falta)}>
               Falta <small>{falta}</small>
             </button>
           </fieldset>

@@ -4,7 +4,7 @@ import type { AccionCliente, Anotacion, Baza, Equipo, InfoMesa, Vista } from '@t
 import { Anotador } from './Anotador.tsx';
 import { Carta } from './Carta.tsx';
 import { MesaRedonda } from './MesaRedonda.tsx';
-import { CANTO_TRUCO, NOMBRE_ENVIDO, NOMBRE_TRUCO, malasBuenas, textoPartida, textoAnotacion, textoEnvido, textoEvento, textoFinMano } from './textos.ts';
+import { CANTO_TRUCO, NOMBRE_ENVIDO, NOMBRE_FLOR, NOMBRE_TRUCO, textoFlor, malasBuenas, textoPartida, textoAnotacion, textoEnvido, textoEvento, textoFinMano } from './textos.ts';
 
 export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
   const v = info.vista!;
@@ -109,13 +109,20 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
       </section>
 
       <nav className="acciones" aria-label="Acciones">
+        {a.flor.map((canto) => (
+          <button key={canto} className="boton boton-canto" onClick={() => enviar({ tipo: 'cantarFlor', canto })}>
+            {NOMBRE_FLOR[canto]}
+          </button>
+        ))}
         {a.responder && (
           <>
-            <button className="boton boton-principal" onClick={() => enviar({ tipo: 'responder', quiero: true })}>
-              Quiero
-            </button>
+            {a.quiero && (
+              <button className="boton boton-principal" onClick={() => enviar({ tipo: 'responder', quiero: true })}>
+                Quiero
+              </button>
+            )}
             <button className="boton" onClick={() => enviar({ tipo: 'responder', quiero: false })}>
-              No quiero
+              {m.flor.pendiente ? 'Con flor me achico' : 'No quiero'}
             </button>
           </>
         )}
@@ -176,6 +183,7 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
               {m.fin.motivo === 'anotado' ? textoAnotacion(v, nombreEquipo) : textoFinMano(v, miEquipo)}
             </p>
             {textoEnvido(v, miEquipo) && <p>{textoEnvido(v, miEquipo)}</p>}
+            {textoFlor(v, miEquipo) && <p>{textoFlor(v, miEquipo)}</p>}
             {a.anotar && (
               <button className="boton-texto" onClick={() => setCorrigiendo(true)}>
                 Corregir lo anotado
@@ -198,6 +206,7 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
               {v.puntos[miEquipo]} a {v.puntos[(1 - miEquipo) as Equipo]}
             </p>
             {textoEnvido(v, miEquipo) && <p>{textoEnvido(v, miEquipo)}</p>}
+            {textoFlor(v, miEquipo) && <p>{textoFlor(v, miEquipo)}</p>}
             {aVivaVoz && textoAnotacion(v, nombreEquipo) && <p>{textoAnotacion(v, nombreEquipo)}</p>}
             {a.anotar && (
               <button className="boton-texto" onClick={() => setCorrigiendo(true)}>
@@ -246,6 +255,15 @@ export function ColumnaBaza({ numero, baza, v, miEquipo }: { numero: number; baz
 export function selloActual(v: Vista): { tipo: string; texto: string; quien: string; clave: string } | null {
   const m = v.mano;
   const nombre = (j: number) => v.jugadores[j]?.nombre ?? '';
+  if (m.flor.pendiente) {
+    const ultimo = m.flor.cadena[m.flor.cadena.length - 1]!;
+    return {
+      tipo: 'envido',
+      texto: `¡${NOMBRE_FLOR[ultimo]}!`,
+      quien: nombre(m.flor.pendiente.jugador),
+      clave: `f${m.flor.cadena.length}`,
+    };
+  }
   if (m.envido.pendiente) {
     const ultimo = m.envido.cadena[m.envido.cadena.length - 1]!;
     return {
@@ -269,7 +287,7 @@ export function selloActual(v: Vista): { tipo: string; texto: string; quien: str
 function textoEstado(v: Vista, yo: number | null): string {
   const m = v.mano;
   if (v.ganador !== null || m.fin) return '';
-  if (m.truco.pendiente || m.envido.pendiente) {
+  if (m.truco.pendiente || m.envido.pendiente || m.flor.pendiente) {
     return v.acciones.responder ? 'Te cantaron: ¿querés?' : 'Esperando la respuesta';
   }
   if (m.turno === yo) return 'Te toca';

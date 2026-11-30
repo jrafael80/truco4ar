@@ -9,6 +9,7 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
   const [jugadores, setJugadores] = useState<2 | 4>(2);
   const [puntos, setPuntos] = useState<18 | 24 | 30>(30);
   const [sinSotas, setSinSotas] = useState(false);
+  const [flor, setFlor] = useState(false);
   const [cantos, setCantos] = useState<'voz' | 'sistema'>('voz');
   const [modo, setModo] = useState<'unirse' | 'crear'>(codigoInicial ? 'unirse' : 'crear');
   const [error, setError] = useState('');
@@ -35,7 +36,7 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
     setOcupado(true);
     try {
       const room =
-        modo === 'crear' ? await crearMesa(nombre.trim(), { jugadores, puntos, cantos, sinSotas }) : await unirse(codigo, nombre.trim());
+        modo === 'crear' ? await crearMesa(nombre.trim(), { jugadores, puntos, cantos, sinSotas, flor }) : await unirse(codigo, nombre.trim());
       alEntrar(room);
     } catch (err) {
       setError(mensajeDeError(err));
@@ -98,6 +99,15 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
               </button>
               <button type="button" className="opcion" aria-pressed={sinSotas} onClick={() => setSinSotas(true)}>
                 Sin sotas
+              </button>
+            </fieldset>
+            <fieldset className="opciones">
+              <legend>Flor</legend>
+              <button type="button" className="opcion" aria-pressed={!flor} onClick={() => setFlor(false)}>
+                Sin flor
+              </button>
+              <button type="button" className="opcion" aria-pressed={flor} onClick={() => setFlor(true)}>
+                Con flor
               </button>
             </fieldset>
             <fieldset className="opciones">

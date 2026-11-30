@@ -5,6 +5,8 @@ import {
   type Accion,
   type Baza,
   type CantoEnvido,
+  type CantoFlor,
+  type EstadoFlor,
   type Equipo,
   type EstadoEnvido,
   type EstadoTruco,
@@ -20,7 +22,10 @@ export interface AccionesPosibles {
   /** Nivel que se cantaría (1 truco, 2 retruco, 3 vale cuatro) o null. */
   truco: 1 | 2 | 3 | null;
   envido: CantoEnvido[];
+  flor: CantoFlor[];
   responder: boolean;
+  /** Se puede responder "quiero" (a la flor sola no: se contesta con contraflor o achicándose). */
+  quiero: boolean;
   irseAlMazo: boolean;
   /** Modo a viva voz: dar por terminada la mano (no quiero, al mazo). */
   cerrarMano: boolean;
@@ -44,6 +49,7 @@ export interface Vista {
     bazas: Baza[];
     truco: EstadoTruco;
     envido: EstadoEnvido;
+    flor: EstadoFlor;
     fin: Mano['fin'];
     eventos: Evento[];
     aAnotar: Mano['aAnotar'];
@@ -59,7 +65,9 @@ const SIN_ACCIONES: AccionesPosibles = {
   jugarCarta: false,
   truco: null,
   envido: [],
+  flor: [],
   responder: false,
+  quiero: false,
   irseAlMazo: false,
   cerrarMano: false,
   anotar: false,
@@ -77,7 +85,11 @@ export function accionesPosibles(p: Partida, jugador: number): AccionesPosibles 
     envido: (['envido', 'realEnvido', 'faltaEnvido'] as const).filter((canto) =>
       vale({ tipo: 'cantarEnvido', jugador, canto }),
     ),
-    responder: vale({ tipo: 'responder', jugador, quiero: true }),
+    flor: (['flor', 'contraflor', 'contraflorAlResto'] as const).filter((canto) =>
+      vale({ tipo: 'cantarFlor', jugador, canto }),
+    ),
+    responder: vale({ tipo: 'responder', jugador, quiero: false }),
+    quiero: vale({ tipo: 'responder', jugador, quiero: true }),
     irseAlMazo: vale({ tipo: 'irseAlMazo', jugador }),
     cerrarMano: vale({ tipo: 'cerrarMano', jugador }),
     anotar:
@@ -108,6 +120,7 @@ export function vistaDe(p: Partida, jugador: number | null): Vista {
       bazas: m.bazas,
       truco: m.truco,
       envido: m.envido,
+      flor: m.flor,
       fin: m.fin,
       eventos: m.eventos,
       aAnotar: m.aAnotar,

@@ -98,6 +98,16 @@ Ejemplos: 7 y 6 de espadas = 33. Rey y 5 de oros = 25. Rey, caballo y sota de ba
 
 Si en la primera baza se canta truco y el equipo rival todavía no jugó el envido, puede contestar con un envido antes de responder al truco. Se resuelve el envido y después se responde el truco.
 
+## Flor (opcional por mesa)
+
+- Flor: las tres cartas del mismo palo. Su tanto es 20 más las tres cartas (las figuras valen 0).
+- Se canta en la primera, antes de tirar, como el envido; también se puede contestar con flor a un envido o a un truco. **La flor anula el envido**, y quien tiene flor no puede cantar envido.
+- Si el otro equipo no tiene flor, vale **3** y no se contesta.
+- Si el otro equipo también tiene flor, contesta: **con flor me achico** (4 para el que cantó), **contraflor** o **contraflor al resto**.
+- Contraflor querida: gana la flor más alta (empate, el más mano) y vale **6**; no querida, 4 para quien la cantó.
+- Contraflor al resto querida vale lo que le falta al que va ganando; no querida, 4 (o 6 si venía de contraflor).
+- Con puntos declarados, la flor se anota junto con el envido.
+
 ## Irse al mazo
 
 El jugador en turno puede irse al mazo: su equipo abandona la mano y el rival suma lo que valía la mano en ese momento (1, o el truco querido). Con 4 jugadores se va todo el equipo.
@@ -113,7 +123,6 @@ La partida va siempre en **malas y buenas**: 9 y 9 (a 18), 12 y 12 (a 24) o 15 y
 
 ## Para más adelante
 
-- **Flor** (opcional por mesa): tres cartas del mismo palo; flor, contraflor y contraflor al resto.
 - Pagar el envido al irse al mazo en primera sin haberlo cantado.
 - Malas y buenas para la falta envido.
 - 6 jugadores.

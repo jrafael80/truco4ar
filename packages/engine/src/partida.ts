@@ -1,11 +1,13 @@
 // Estado de una partida y aplicación de acciones. Ver docs/REGLAS.md.
 
 import { mezclar } from './azar.ts';
-import { type Carta, crearMazo, mismaCarta, tanto, valorTruco } from './cartas.ts';
+import { type Carta, crearMazo, mismaCarta, tanto, tantoFlor, tieneFlor, valorTruco } from './cartas.ts';
 
 export type Equipo = 0 | 1;
 export type CantoEnvido = 'envido' | 'realEnvido' | 'faltaEnvido';
 export const CANTOS_ENVIDO: readonly CantoEnvido[] = ['envido', 'realEnvido', 'faltaEnvido'];
+export type CantoFlor = 'flor' | 'contraflor' | 'contraflorAlResto';
+export const CANTOS_FLOR: readonly CantoFlor[] = ['flor', 'contraflor', 'contraflorAlResto'];
 /** 0: sin truco, 1: truco, 2: retruco, 3: vale cuatro */
 export type NivelTruco = 0 | 1 | 2 | 3;
 
@@ -18,6 +20,8 @@ export interface Config {
   puntosParaGanar: PuntosPartida;
   /** Mazo sin sotas (36 cartas). */
   sinSotas?: boolean;
+  /** Se juega con flor. */
+  flor?: boolean;
   /**
    * 'sistema' (canto declarado): los cantos se tocan en el celular y el sistema calcula los puntos.
    * 'voz' (puntos declarados): se canta en voz alta; el sistema maneja las cartas y al final de la mano se anotan los puntos.
@@ -66,11 +70,28 @@ export interface EstadoEnvido {
   resultado: ResultadoEnvido | null;
 }
 
+export interface ResultadoFlor {
+  /** true si se comparó (contraflor querida). */
+  querido: boolean;
+  ganador: Equipo;
+  puntos: number;
+  /** Tanto de flor de cada jugador (null si no tiene), solo si se comparó. */
+  tantos: (number | null)[] | null;
+}
+
+export interface EstadoFlor {
+  cadena: CantoFlor[];
+  pendiente: { equipo: Equipo; jugador: number } | null;
+  resultado: ResultadoFlor | null;
+}
+
 export type Evento =
   | { tipo: 'carta'; jugador: number; carta: Carta }
   | { tipo: 'truco'; jugador: number; nivel: 1 | 2 | 3 }
   | { tipo: 'envido'; jugador: number; canto: CantoEnvido }
-  | { tipo: 'respuesta'; jugador: number; quiero: boolean; a: 'truco' | 'envido' }
+  | { tipo: 'flor'; jugador: number; canto: CantoFlor }
+  | { tipo: 'florResuelta'; resultado: ResultadoFlor }
+  | { tipo: 'respuesta'; jugador: number; quiero: boolean; a: 'truco' | 'envido' | 'flor' }
   | { tipo: 'mazo'; jugador: number }
   | { tipo: 'baza'; numero: number; resultado: Equipo | 'parda' }
   | { tipo: 'envidoResuelto'; resultado: ResultadoEnvido }
@@ -93,6 +114,7 @@ export interface Mano {
   turno: number;
   truco: EstadoTruco;
   envido: EstadoEnvido;
+  flor: EstadoFlor;
   fin: { ganador: Equipo; puntos: number; motivo: MotivoFin } | null;
   /**
    * Puntos declarados: la mano terminó y falta anotar los puntos.
@@ -118,6 +140,7 @@ export type Accion =
   | { tipo: 'jugarCarta'; jugador: number; carta: Carta }
   | { tipo: 'cantarTruco'; jugador: number }
   | { tipo: 'cantarEnvido'; jugador: number; canto: CantoEnvido }
+  | { tipo: 'cantarFlor'; jugador: number; canto: CantoFlor }
   | { tipo: 'responder'; jugador: number; quiero: boolean }
   | { tipo: 'irseAlMazo'; jugador: number }
   | { tipo: 'cerrarMano'; jugador: number }
@@ -200,6 +223,7 @@ function repartir(p: Partida, reparte: number, numero: number): void {
     turno: mano,
     truco: { nivel: 0, puedeSubir: null, pendiente: null },
     envido: { cadena: [], pendiente: null, resultado: null },
+    flor: { cadena: [], pendiente: null, resultado: null },
     fin: null,
     aAnotar: null,
     anotacion: null,
@@ -221,17 +245,17 @@ export function validar(p: Partida, a: Accion): string | null {
   if (a.tipo === 'anotar') return validarAnotacion(p, a);
   if (p.ganador !== null) return 'La partida terminó';
   if (m.fin || m.aAnotar) return 'La mano terminó';
-  if (!['jugarCarta', 'cantarTruco', 'cantarEnvido', 'responder', 'irseAlMazo', 'cerrarMano'].includes(a.tipo)) {
+  if (!['jugarCarta', 'cantarTruco', 'cantarEnvido', 'cantarFlor', 'responder', 'irseAlMazo', 'cerrarMano'].includes(a.tipo)) {
     return 'Acción desconocida';
   }
-  if (voz && ['cantarTruco', 'cantarEnvido', 'responder'].includes(a.tipo)) {
+  if (voz && ['cantarTruco', 'cantarEnvido', 'cantarFlor', 'responder'].includes(a.tipo)) {
     return 'En esta mesa los cantos son a viva voz';
   }
   if (!Number.isInteger(a.jugador) || a.jugador < 0 || a.jugador >= cantidad(p)) {
     return 'Jugador inválido';
   }
   const eq = equipoDe(a.jugador);
-  const hayCanto = m.truco.pendiente !== null || m.envido.pendiente !== null;
+  const hayCanto = m.truco.pendiente !== null || m.envido.pendiente !== null || m.flor.pendiente !== null;
 
   switch (a.tipo) {
     case 'jugarCarta': {
@@ -253,6 +277,7 @@ export function validar(p: Partida, a: Accion): string | null {
     }
     case 'cantarTruco': {
       if (m.envido.pendiente) return 'Primero hay que responder el envido';
+      if (m.flor.pendiente) return 'Primero hay que responder la flor';
       const pend = m.truco.pendiente;
       if (pend) {
         // Responder subiendo: lo hace el equipo que recibió el canto.
@@ -268,6 +293,8 @@ export function validar(p: Partida, a: Accion): string | null {
     case 'cantarEnvido': {
       if (!CANTOS_ENVIDO.includes(a.canto)) return 'Canto inválido';
       if (m.envido.resultado) return 'El envido ya se jugó';
+      if (m.flor.cadena.length > 0) return 'Se cantó flor: no hay envido';
+      if (p.config.flor && tieneFlor(m.repartidas[a.jugador]!)) return 'Con flor no se canta envido';
       if (m.bazas.length > 1) return 'El envido solo se canta en la primera';
       if (jugoEnPrimera(m, a.jugador)) return 'Ya tiraste tu carta en la primera';
       const env = m.envido;
@@ -287,8 +314,15 @@ export function validar(p: Partida, a: Accion): string | null {
       if (m.turno !== a.jugador) return 'No es tu turno';
       return null;
     }
+    case 'cantarFlor':
+      return validarFlor(p, a.jugador, a.canto);
     case 'responder': {
       if (typeof a.quiero !== 'boolean') return 'Respuesta inválida';
+      if (m.flor.pendiente) {
+        if (m.flor.pendiente.equipo === eq) return 'Le toca responder al otro equipo';
+        if (a.quiero && m.flor.cadena.at(-1) === 'flor') return 'A la flor se le contesta con contraflor o achicándose';
+        return null;
+      }
       if (m.envido.pendiente) {
         if (m.envido.pendiente.equipo === eq) return 'Le toca responder al otro equipo';
         return null;
@@ -300,6 +334,37 @@ export function validar(p: Partida, a: Accion): string | null {
       return 'No hay nada que responder';
     }
   }
+}
+
+function validarFlor(p: Partida, jugador: number, canto: CantoFlor): string | null {
+  const m = p.mano;
+  const eq = equipoDe(jugador);
+  if (!p.config.flor) return 'En esta mesa no se juega con flor';
+  if (!CANTOS_FLOR.includes(canto)) return 'Canto inválido';
+  if (!tieneFlor(m.repartidas[jugador]!)) return 'No tenés flor';
+  if (m.flor.resultado) return 'La flor ya se jugó';
+  if (m.bazas.length > 1) return 'La flor se canta en la primera';
+  const fp = m.flor.pendiente;
+  if (fp) {
+    if (fp.equipo === eq) return 'Tu equipo ya cantó';
+    const ultimo = m.flor.cadena.at(-1);
+    if (canto === 'flor') return 'Ya se cantó flor';
+    if (canto === 'contraflor' && ultimo !== 'flor') return 'Ya se cantó contraflor';
+    if (canto === 'contraflorAlResto' && ultimo === 'contraflorAlResto') return 'Ya se cantó al resto';
+    return null;
+  }
+  if (canto !== 'flor') return 'Primero hay que cantar flor';
+  if (jugoEnPrimera(m, jugador)) return 'Ya tiraste tu carta en la primera';
+  if (m.envido.resultado) return 'El envido ya se jugó';
+  if (m.envido.pendiente) return m.envido.pendiente.equipo === eq ? 'Tu equipo cantó envido' : null;
+  const tp = m.truco.pendiente;
+  if (tp) {
+    if (tp.equipo === eq) return 'Tu equipo cantó truco';
+    return tp.nivel === 1 ? null : 'Ya no se puede cantar flor';
+  }
+  if (m.truco.nivel > 0) return 'Ya se quiso el truco';
+  if (m.turno !== jugador) return 'No es tu turno';
+  return null;
 }
 
 function validarAnotacion(p: Partida, a: Extract<Accion, { tipo: 'anotar' }>): string | null {
@@ -387,7 +452,42 @@ export function aplicar(partida: Partida, a: Accion): Resultado {
       m.eventos.push({ tipo: 'envido', jugador: a.jugador, canto: a.canto });
       break;
 
+    case 'cantarFlor': {
+      const eq = equipoDe(a.jugador);
+      m.eventos.push({ tipo: 'flor', jugador: a.jugador, canto: a.canto });
+      if (a.canto === 'flor') {
+        // La flor anula el envido.
+        m.envido.pendiente = null;
+        m.envido.cadena = [];
+      }
+      m.flor.cadena.push(a.canto);
+      const rivalTieneFlor = m.repartidas.some((c, j) => equipoDe(j) !== eq && tieneFlor(c));
+      if (a.canto === 'flor' && !rivalTieneFlor) {
+        resolverFlor(p, { querido: false, ganador: eq, puntos: 3, tantos: null });
+      } else {
+        m.flor.pendiente = { equipo: eq, jugador: a.jugador };
+      }
+      break;
+    }
+
     case 'responder':
+      if (m.flor.pendiente) {
+        m.eventos.push({ tipo: 'respuesta', jugador: a.jugador, quiero: a.quiero, a: 'flor' });
+        const cantor = m.flor.pendiente.equipo;
+        const cadena = m.flor.cadena;
+        if (a.quiero) {
+          const tantos = m.repartidas.map(tantoFlor);
+          const mejor = Math.max(...tantos.map((t) => t ?? -1));
+          const ganador = equipoDe(ordenDesdeMano(p).find((j) => tantos[j] === mejor)!);
+          const puntos = cadena.at(-1) === 'contraflorAlResto' ? puntosFalta(p) : 6;
+          resolverFlor(p, { querido: true, ganador, puntos, tantos });
+        } else {
+          // Achicarse ante la flor o no querer la contraflor.
+          const puntos = cadena.at(-1) === 'contraflorAlResto' && cadena.includes('contraflor') ? 6 : 4;
+          resolverFlor(p, { querido: false, ganador: cantor, puntos, tantos: null });
+        }
+        break;
+      }
       if (m.envido.pendiente) {
         m.eventos.push({ tipo: 'respuesta', jugador: a.jugador, quiero: a.quiero, a: 'envido' });
         resolverEnvido(p, a.quiero);
@@ -510,6 +610,18 @@ function resolverEnvido(p: Partida, quiero: boolean): void {
   }
   env.resultado = resultado;
   m.eventos.push({ tipo: 'envidoResuelto', resultado });
+  sumar(p, resultado.ganador, resultado.puntos);
+  if (p.ganador !== null) {
+    m.fin = { ganador: resultado.ganador, puntos: 0, motivo: 'finPartida' };
+    m.truco.pendiente = null;
+  }
+}
+
+function resolverFlor(p: Partida, resultado: ResultadoFlor): void {
+  const m = p.mano;
+  m.flor.pendiente = null;
+  m.flor.resultado = resultado;
+  m.eventos.push({ tipo: 'florResuelta', resultado });
   sumar(p, resultado.ganador, resultado.puntos);
   if (p.ganador !== null) {
     m.fin = { ganador: resultado.ganador, puntos: 0, motivo: 'finPartida' };

@@ -387,3 +387,63 @@ describe('modo a viva voz', () => {
     expect(aplicar(p, { tipo: 'cerrarMano', jugador: 0 }).ok).toBe(false);
   });
 });
+
+describe('flor', () => {
+  const FLOR_ESPADA = [c(7, 'espada'), c(6, 'espada'), c(1, 'espada')]; // 34
+  const FLOR_COPA = [c(5, 'copa'), c(4, 'copa'), c(12, 'copa')]; // 29
+  const NADA = [c(4, 'oro'), c(5, 'basto'), c(6, 'copa')];
+  const flor = (jugador: number, canto: 'flor' | 'contraflor' | 'contraflorAlResto' = 'flor'): Accion => ({
+    tipo: 'cantarFlor',
+    jugador,
+    canto,
+  });
+  const conFlor = (manos: Carta[][]) => partidaCon(manos, { flor: true });
+
+  it('solo en mesas con flor y si la tenés', () => {
+    expect(aplicar(partidaCon([FLOR_ESPADA, NADA]), flor(0))).toEqual({ ok: false, error: 'En esta mesa no se juega con flor' });
+    expect(aplicar(conFlor([NADA, FLOR_ESPADA]), flor(0))).toEqual({ ok: false, error: 'No tenés flor' });
+  });
+
+  it('si el rival no tiene flor, suma 3 sin respuesta', () => {
+    const p = jugar(conFlor([FLOR_ESPADA, NADA]), flor(0));
+    expect(p.puntos).toEqual([3, 0]);
+    expect(p.mano.flor.resultado).toMatchObject({ ganador: 0, puntos: 3 });
+    expect(aplicar(p, envido(1)).ok).toBe(false);
+  });
+
+  it('con flor no se canta envido, y la flor anula el envido cantado', () => {
+    expect(aplicar(conFlor([FLOR_ESPADA, NADA]), envido(0))).toEqual({ ok: false, error: 'Con flor no se canta envido' });
+    let p = conFlor([NADA, FLOR_ESPADA]);
+    p = jugar(p, envido(0), flor(1));
+    expect(p.mano.envido.pendiente).toBeNull();
+    expect(p.puntos).toEqual([0, 3]);
+  });
+
+  it('ante flor con flor: achicarse da 4 al que cantó', () => {
+    let p = conFlor([FLOR_COPA, FLOR_ESPADA]);
+    p = jugar(p, flor(0));
+    expect(aplicar(p, quiero(1)).ok).toBe(false);
+    p = jugar(p, noQuiero(1));
+    expect(p.puntos).toEqual([4, 0]);
+  });
+
+  it('contraflor querida: gana la flor más alta y vale 6', () => {
+    const p = jugar(conFlor([FLOR_COPA, FLOR_ESPADA]), flor(0), flor(1, 'contraflor'), quiero(0));
+    expect(p.mano.flor.resultado).toMatchObject({ querido: true, ganador: 1, puntos: 6, tantos: [29, 34] });
+    expect(p.puntos).toEqual([0, 6]);
+  });
+
+  it('contraflor al resto vale la falta', () => {
+    let p = conFlor([FLOR_ESPADA, FLOR_COPA]);
+    p.puntos = [20, 10];
+    p = jugar(p, flor(0), flor(1, 'contraflorAlResto'), quiero(0));
+    expect(p.mano.flor.resultado?.puntos).toBe(10);
+    expect(p.ganador).toBe(0);
+  });
+
+  it('la flor pendiente se responde antes de seguir', () => {
+    const p = jugar(conFlor([FLOR_COPA, FLOR_ESPADA]), flor(0));
+    expect(aplicar(p, tira(0, c(5, 'copa'))).ok).toBe(false);
+    expect(aplicar(p, truco(1)).ok).toBe(false);
+  });
+});
