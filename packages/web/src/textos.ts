@@ -6,6 +6,20 @@ function conArticulo(c: Carta): string {
   return `${c.numero === 10 ? 'la' : 'el'} ${nombreCarta(c)}`;
 }
 
+/** "15 y 15": la partida siempre va en malas y buenas. */
+export function textoPartida(total: number): string {
+  return `${total / 2} y ${total / 2}`;
+}
+
+/** "7 malas", "3 buenas". */
+export function malasBuenas(puntos: number, total: number): string {
+  const mitad = total / 2;
+  if (puntos === 0) return 'sin puntos';
+  if (puntos <= mitad) return `${puntos} ${puntos === 1 ? 'mala' : 'malas'}`;
+  const b = Math.min(puntos, total) - mitad;
+  return `${b} ${b === 1 ? 'buena' : 'buenas'}`;
+}
+
 export const NOMBRE_TRUCO = { 1: 'Truco', 2: 'Retruco', 3: 'Vale cuatro' } as const;
 export const CANTO_TRUCO = { 1: '¡Truco!', 2: '¡Quiero retruco!', 3: '¡Quiero vale cuatro!' } as const;
 

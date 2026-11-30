@@ -5,7 +5,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Carta, Dorso } from './Carta.tsx';
 import { TantosDeTodos, ganadorEnvido } from './Anotador.tsx';
 import { selloActual } from './Mesa.tsx';
-import { textoAnotacion, textoEvento } from './textos.ts';
+import { malasBuenas, textoAnotacion, textoEvento, textoPartida } from './textos.ts';
 
 function nombresEquipo(v: Vista | null, info: InfoMesa, eq: Equipo): string {
   const nombres = v
@@ -60,10 +60,11 @@ export function Tablero({ info }: { info: InfoMesa }) {
             <span className={`marca-equipo equipo-${eq}`} aria-hidden />
             <span className="tablero-equipo-nombre">{nombresEquipo(v, info, eq)}</span>
             <strong>{v.puntos[eq]}</strong>
+            <small className="malas-buenas">{malasBuenas(v.puntos[eq], v.config.puntosParaGanar)}</small>
           </div>
         ))}
         <span className="a-cuanto">
-          Mano {m.numero}, a {v.config.puntosParaGanar}
+          Mano {m.numero}, a {textoPartida(v.config.puntosParaGanar)}
         </span>
       </header>
 

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { AccionCliente, Anotacion, Baza, Equipo, InfoMesa, Vista } from '@truco/engine';
 import { Anotador } from './Anotador.tsx';
 import { Carta, Dorso } from './Carta.tsx';
-import { CANTO_TRUCO, NOMBRE_ENVIDO, NOMBRE_TRUCO, textoAnotacion, textoEnvido, textoEvento, textoFinMano } from './textos.ts';
+import { CANTO_TRUCO, NOMBRE_ENVIDO, NOMBRE_TRUCO, malasBuenas, textoPartida, textoAnotacion, textoEnvido, textoEvento, textoFinMano } from './textos.ts';
 
 export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
   const v = info.vista!;
@@ -39,11 +39,13 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
         <div className="tanteador">
           <span>Nosotros</span>
           <strong>{v.puntos[miEquipo]}</strong>
+          <small className="malas-buenas">{malasBuenas(v.puntos[miEquipo], v.config.puntosParaGanar)}</small>
         </div>
-        <div className="a-cuanto">a {v.config.puntosParaGanar}</div>
+        <div className="a-cuanto">{textoPartida(v.config.puntosParaGanar)}</div>
         <div className="tanteador">
           <span>Ellos</span>
           <strong>{v.puntos[(1 - miEquipo) as Equipo]}</strong>
+          <small className="malas-buenas">{malasBuenas(v.puntos[(1 - miEquipo) as Equipo], v.config.puntosParaGanar)}</small>
         </div>
       </header>
 

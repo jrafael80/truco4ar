@@ -11,8 +11,10 @@ export interface Carta {
 export const PALOS: readonly Palo[] = ['espada', 'basto', 'oro', 'copa'];
 export const NUMEROS: readonly Numero[] = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
 
-export function crearMazo(): Carta[] {
-  return PALOS.flatMap((palo) => NUMEROS.map((numero) => ({ palo, numero })));
+/** 40 cartas (sin 8 ni 9). Sin sotas, 36: se sacan los 10 porque valen poco. */
+export function crearMazo(sinSotas = false): Carta[] {
+  const numeros = sinSotas ? NUMEROS.filter((n) => n !== 10) : NUMEROS;
+  return PALOS.flatMap((palo) => numeros.map((numero) => ({ palo, numero })));
 }
 
 export function mismaCarta(a: Carta, b: Carta): boolean {

@@ -9,6 +9,12 @@ describe('mazo', () => {
     expect(mazo).toHaveLength(40);
     expect(new Set(mazo.map((x) => `${x.numero}-${x.palo}`)).size).toBe(40);
   });
+
+  it('sin sotas tiene 36 y ningún 10', () => {
+    const mazo = crearMazo(true);
+    expect(mazo).toHaveLength(36);
+    expect(mazo.some((x) => x.numero === 10)).toBe(false);
+  });
 });
 
 describe('jerarquía del truco', () => {

@@ -25,6 +25,10 @@ Baraja española de 40 cartas (sin 8, 9 ni comodines): 1 a 7, sota (10), caballo
 
 Cartas del mismo nivel empatan (**parda**).
 
+## Sin sotas (opcional)
+
+Al crear la mesa se puede sacar las sotas (los 10), que valen poco: quedan 36 cartas. Los 8 y 9 nunca están.
+
 ## Reparto y turnos
 
 - 3 cartas a cada jugador. El que reparte rota cada mano.
@@ -99,7 +103,7 @@ El jugador en turno puede irse al mazo: su equipo abandona la mano y el rival su
 
 ## Fin de la partida
 
-Gana el primer equipo que llega a 15 o 30 (se elige al crear la mesa). Los puntos se suman en el orden en que se ganan (el envido antes que la mano), y la partida termina apenas un equipo llega.
+La partida va siempre en **malas y buenas**: 9 y 9 (a 18), 12 y 12 (a 24) o 15 y 15 (a 30), se elige al crear la mesa. Gana el primer equipo que completa las buenas. Los puntos se suman en el orden en que se ganan (el envido antes que la mano), y la partida termina apenas un equipo llega.
 
 ## Modo de cantos (se elige al crear la mesa)
 

@@ -2,6 +2,7 @@ import type { Room } from '@colyseus/sdk';
 import type { InfoMesa } from '@truco/engine';
 import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
+import { textoPartida } from './textos.ts';
 
 export function Espera({ info, room, salir }: { info: InfoMesa; room: Room; salir: () => void }) {
   const link = `${location.origin}${location.pathname}?mesa=${info.codigo}`;
@@ -38,7 +39,8 @@ export function Espera({ info, room, salir }: { info: InfoMesa; room: Room; sali
 
       <section className="panel">
         <h2 className="subtitulo">
-          {info.config.jugadores} jugadores, a {info.config.puntosParaGanar}
+          {info.config.jugadores} jugadores, a {textoPartida(info.config.puntosParaGanar)}
+          {info.config.sinSotas && ', sin sotas'}
         </h2>
         <ol className="asientos">
           {info.asientos.map((a, i) => (

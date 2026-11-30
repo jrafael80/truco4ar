@@ -196,11 +196,11 @@ describe('envido', () => {
   });
 
   it('falta envido vale lo que le falta al que va ganando', () => {
-    let p = partidaCon([FUERTE, DEBIL], { puntosParaGanar: 15 });
+    let p = partidaCon([FUERTE, DEBIL], { puntosParaGanar: 18 });
     p.puntos = [10, 4];
     p = jugar(p, envido(0, 'faltaEnvido'), quiero(1));
-    expect(p.mano.envido.resultado?.puntos).toBe(5);
-    expect(p.puntos).toEqual([10, 9]);
+    expect(p.mano.envido.resultado?.puntos).toBe(8);
+    expect(p.puntos).toEqual([10, 12]);
   });
 
   it('solo en la primera baza y antes de tirar', () => {
@@ -227,6 +227,15 @@ describe('envido', () => {
   });
 });
 
+describe('sin sotas', () => {
+  it('se reparte de un mazo sin los 10', () => {
+    for (let semilla = 1; semilla <= 30; semilla++) {
+      const p = crearPartida({ jugadores: 4, puntosParaGanar: 30, sinSotas: true }, ['A', 'B', 'C', 'D'], semilla);
+      expect(p.mano.repartidas.flat().some((x) => x.numero === 10)).toBe(false);
+    }
+  });
+});
+
 describe('mazo y fin de partida', () => {
   it('irse al mazo da al rival lo que vale la mano', () => {
     let p = partidaCon([FUERTE, DEBIL]);
@@ -235,16 +244,16 @@ describe('mazo y fin de partida', () => {
   });
 
   it('la partida termina al llegar a los puntos', () => {
-    let p = partidaCon([FUERTE, DEBIL], { puntosParaGanar: 15 });
-    p.puntos = [14, 0];
+    let p = partidaCon([FUERTE, DEBIL], { puntosParaGanar: 18 });
+    p.puntos = [17, 0];
     p = jugar(p, truco(0), noQuiero(1));
     expect(p.ganador).toBe(0);
     expect(aplicar(p, { tipo: 'siguienteMano' }).ok).toBe(false);
   });
 
   it('si el envido gana la partida, la mano termina', () => {
-    let p = partidaCon([FUERTE, DEBIL], { puntosParaGanar: 15 });
-    p.puntos = [0, 13];
+    let p = partidaCon([FUERTE, DEBIL], { puntosParaGanar: 18 });
+    p.puntos = [0, 16];
     p = jugar(p, envido(0), quiero(1));
     expect(p.ganador).toBe(1);
     expect(p.mano.fin?.motivo).toBe('finPartida');
@@ -313,7 +322,7 @@ describe('vista', () => {
 });
 
 describe('modo a viva voz', () => {
-  const voz = (puntosParaGanar: 15 | 30 = 30) => partidaCon([FUERTE, DEBIL], { cantos: 'voz', puntosParaGanar });
+  const voz = (puntosParaGanar: 18 | 24 | 30 = 30) => partidaCon([FUERTE, DEBIL], { cantos: 'voz', puntosParaGanar });
   const anotar = (jugador: number, mano: [0 | 1, 1 | 2 | 3 | 4], envido: [0 | 1, number] | null = null): Accion => ({
     tipo: 'anotar',
     jugador,
@@ -355,16 +364,16 @@ describe('modo a viva voz', () => {
   });
 
   it('valida lo que se anota', () => {
-    const p = jugar(voz(15), { tipo: 'cerrarMano', jugador: 0 });
+    const p = jugar(voz(18), { tipo: 'cerrarMano', jugador: 0 });
     expect(aplicar(p, anotar(0, [0, 5 as 4])).ok).toBe(false);
-    expect(aplicar(p, anotar(0, [0, 1], [1, 16]))).toEqual({ ok: false, error: 'Los puntos del envido van de 1 a 15' });
+    expect(aplicar(p, anotar(0, [0, 1], [1, 19]))).toEqual({ ok: false, error: 'Los puntos del envido van de 1 a 18' });
   });
 
   it('gana quien llega primero, contando el envido antes que la mano', () => {
-    let p = voz(15);
-    p.puntos = [13, 14];
+    let p = voz(18);
+    p.puntos = [16, 17];
     p = jugar(p, { tipo: 'cerrarMano', jugador: 0 }, anotar(0, [1, 1], [0, 2]));
-    expect(p.ganador).toBe(0); // el envido lleva al equipo 0 a 15 antes que la mano al 1
+    expect(p.ganador).toBe(0); // el envido lleva al equipo 0 a 18 antes que la mano al 1
   });
 
   it('irse al mazo cierra la mano y sugiere ganador al rival, en cualquier momento', () => {

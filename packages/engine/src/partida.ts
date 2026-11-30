@@ -9,9 +9,15 @@ export const CANTOS_ENVIDO: readonly CantoEnvido[] = ['envido', 'realEnvido', 'f
 /** 0: sin truco, 1: truco, 2: retruco, 3: vale cuatro */
 export type NivelTruco = 0 | 1 | 2 | 3;
 
+export type PuntosPartida = 18 | 24 | 30;
+export const PUNTOS_PARTIDA: readonly PuntosPartida[] = [18, 24, 30];
+
 export interface Config {
   jugadores: 2 | 4;
-  puntosParaGanar: 15 | 30;
+  /** Siempre en malas y buenas: 9 y 9 (18), 12 y 12 (24) o 15 y 15 (30). */
+  puntosParaGanar: PuntosPartida;
+  /** Mazo sin sotas (36 cartas). */
+  sinSotas?: boolean;
   /**
    * 'sistema' (canto declarado): los cantos se tocan en el celular y el sistema calcula los puntos.
    * 'voz' (puntos declarados): se canta en voz alta; el sistema maneja las cartas y al final de la mano se anotan los puntos.
@@ -174,7 +180,7 @@ export function crearPartida(config: Config, nombres: string[], semilla: number)
 
 function repartir(p: Partida, reparte: number, numero: number): void {
   const n = cantidad(p);
-  const [mazo, azar] = mezclar(crearMazo(), p.azar);
+  const [mazo, azar] = mezclar(crearMazo(p.config.sinSotas), p.azar);
   p.azar = azar;
   const mano = (reparte + 1) % n;
   const repartidas: Carta[][] = Array.from({ length: n }, () => []);

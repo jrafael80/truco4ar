@@ -9,6 +9,7 @@ import {
   type OpcionesMesa,
   type OpcionesUnirse,
   type Partida,
+  PUNTOS_PARTIDA,
   aplicar,
   crearPartida,
   vistaDe,
@@ -40,7 +41,8 @@ export class MesaRoom extends Room {
   onCreate(opciones: Partial<OpcionesMesa>) {
     this.config = {
       jugadores: opciones?.jugadores === 4 ? 4 : 2,
-      puntosParaGanar: opciones?.puntos === 15 ? 15 : 30,
+      puntosParaGanar: PUNTOS_PARTIDA.find((x) => x === opciones?.puntos) ?? 30,
+      sinSotas: opciones?.sinSotas === true,
       cantos: opciones?.cantos === 'sistema' ? 'sistema' : 'voz',
     };
     this.roomId = codigoNuevo();

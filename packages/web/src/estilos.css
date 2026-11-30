@@ -367,8 +367,27 @@ input {
 
 .tanteador {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--esp-2);
+  column-gap: var(--esp-2);
+}
+
+.malas-buenas {
+  flex-basis: 100%;
+  color: var(--texto-suave);
+  font-size: var(--t-0);
+}
+
+.tanteador:last-child .malas-buenas {
+  text-align: right;
+}
+
+.opciones-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.opciones-3 .opciones-nota {
+  grid-column: 1 / -1;
 }
 
 .tanteador:last-child {
@@ -916,4 +935,9 @@ input {
   position: sticky;
   bottom: 0;
   box-shadow: 0 -12px 16px var(--pano-hondo);
+}
+
+.tablero-equipo .malas-buenas {
+  flex-basis: auto;
+  font-size: var(--t-1);
 }
