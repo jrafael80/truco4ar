@@ -192,3 +192,53 @@ test('puntos declarados: se juegan las cartas y al final se anotan los puntos', 
   await expect(ana.locator('.anotador-tantos')).toBeVisible();
   await foto(ana, '24-mazo-anotador');
 });
+
+test('seis jugadores: eligen silla, se ve la mesa redonda y juegan la primera baza', async ({ browser }) => {
+  const nombres = ['Ana', 'Beto', 'Caro', 'Dani', 'Eli', 'Fede'];
+  const ps = await Promise.all(nombres.map(() => jugador(browser)));
+  const [ana] = ps;
+  await ana!.goto('/');
+  await ana!.getByLabel('Tu nombre').fill('Ana');
+  await ana!.getByRole('button', { name: '6, tres contra tres' }).click();
+  await ana!.getByRole('button', { name: 'Canto declarado' }).click();
+  await ana!.getByRole('button', { name: 'Con flor' }).click();
+  await foto(ana!, '30-inicio-seis');
+  await ana!.locator('form .boton-principal').click();
+  const codigo = (await ana!.locator('.codigo-grande').textContent())!.trim();
+  for (let i = 1; i < 6; i++) {
+    await ps[i]!.goto(`/?mesa=${codigo}`);
+    await ps[i]!.getByLabel('Tu nombre').fill(nombres[i]!);
+    await ps[i]!.locator('form .boton-principal').click();
+    await expect(ps[i]!.locator('.asientos')).toContainText(nombres[i]!);
+  }
+  await expect(ana!.locator('.silla')).toHaveCount(6);
+  await expect(ana!.locator('.silla-libre')).toHaveCount(0);
+  await foto(ana!, '31-espera-seis');
+
+  await ana!.getByRole('button', { name: 'Empezar' }).click();
+  for (const p of ps) await expect(p.locator('.mi-mano .carta')).toHaveCount(3);
+  await expect(ana!.locator('.silla-turno')).toContainText('Ana');
+  for (let i = 0; i < 6; i++) {
+    expect(await tirarAlguna(ps)).toBe(true);
+    await ana!.waitForTimeout(150);
+  }
+  await expect(ana!.locator('.baza-cartas').first().locator('.carta')).toHaveCount(6);
+  await foto(ana!, '32-seis-primera-baza');
+});
+
+test('en la espera se puede cambiar de silla', async ({ browser }) => {
+  const ana = await jugador(browser);
+  const beto = await jugador(browser);
+  await ana.goto('/');
+  await ana.getByLabel('Tu nombre').fill('Ana');
+  await ana.getByRole('button', { name: '4, en parejas' }).click();
+  await ana.locator('form .boton-principal').click();
+  const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
+  await beto.goto(`/?mesa=${codigo}`);
+  await beto.getByLabel('Tu nombre').fill('Beto');
+  await beto.locator('form .boton-principal').click();
+  // Beto quedó en la silla 2 (rival de Ana); se pasa a la 3 (compañero de Ana)
+  await beto.getByRole('button', { name: 'Sentarme en el lugar 3' }).click();
+  await expect(ana.locator('.silla').nth(2)).toContainText('Beto');
+  await expect(ana.locator('.silla').nth(1)).toContainText('Libre');
+});

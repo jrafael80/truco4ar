@@ -1059,3 +1059,26 @@ input {
   border-color: var(--oro);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--oro) 35%, transparent);
 }
+
+/* Con 4 o 6 jugadores, las cartas de cada baza en dos columnas y más chicas. */
+.bazas-muchas .baza-cartas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 2px;
+  justify-items: center;
+}
+
+.bazas-muchas .carta-chica {
+  width: 42px;
+  height: 63px;
+}
+
+.bazas-muchas .carta-chica svg {
+  width: 20px;
+  height: 20px;
+}
+
+.bazas-muchas .jugada figcaption {
+  font-size: 0.65rem;
+  max-width: 50px;
+}

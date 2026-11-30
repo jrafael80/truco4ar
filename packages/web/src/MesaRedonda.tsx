@@ -89,7 +89,6 @@ export function MesaRedonda({
         return libre && alElegir ? (
           <button
             key={i}
-            role="listitem"
             className={`${clases} silla-elegible`}
             style={estilo}
             onClick={() => alElegir(i)}

@@ -15,7 +15,7 @@ export type PuntosPartida = 18 | 24 | 30;
 export const PUNTOS_PARTIDA: readonly PuntosPartida[] = [18, 24, 30];
 
 export interface Config {
-  jugadores: 2 | 4;
+  jugadores: 2 | 4 | 6;
   /** Siempre en malas y buenas: 9 y 9 (18), 12 y 12 (24) o 15 y 15 (30). */
   puntosParaGanar: PuntosPartida;
   /** Mazo sin sotas (36 cartas). */

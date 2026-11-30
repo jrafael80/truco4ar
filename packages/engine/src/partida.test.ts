@@ -15,7 +15,7 @@ const c = (numero: Numero, palo: Palo): Carta => ({ numero, palo });
 
 /** Partida con cartas elegidas a mano. El asiento 0 es mano. */
 function partidaCon(manos: Carta[][], config: Partial<Config> = {}): Partida {
-  const cfg: Config = { jugadores: manos.length as 2 | 4, puntosParaGanar: 30, ...config };
+  const cfg: Config = { jugadores: manos.length as 2 | 4 | 6, puntosParaGanar: 30, ...config };
   const p = crearPartida(cfg, manos.map((_, i) => `J${i}`), 1);
   p.mano.repartidas = manos.map((m) => [...m]);
   p.mano.enMano = manos.map((m) => [...m]);
@@ -445,5 +445,36 @@ describe('flor', () => {
     const p = jugar(conFlor([FLOR_COPA, FLOR_ESPADA]), flor(0));
     expect(aplicar(p, tira(0, c(5, 'copa'))).ok).toBe(false);
     expect(aplicar(p, truco(1)).ok).toBe(false);
+  });
+});
+
+describe('seis jugadores (redondo)', () => {
+  const manos = [
+    [c(1, 'espada'), c(4, 'oro'), c(5, 'oro')],
+    [c(3, 'basto'), c(4, 'basto'), c(5, 'basto')],
+    [c(6, 'oro'), c(6, 'copa'), c(7, 'copa')],
+    [c(12, 'oro'), c(11, 'oro'), c(10, 'copa')],
+    [c(4, 'copa'), c(5, 'copa'), c(6, 'basto')],
+    [c(2, 'espada'), c(12, 'copa'), c(11, 'copa')],
+  ];
+
+  it('tres contra tres, alternados, y la baza la gana el equipo de la carta más alta', () => {
+    let p = partidaCon(manos);
+    expect(vistaDe(p, 0).jugadores.map((j) => j.equipo)).toEqual([0, 1, 0, 1, 0, 1]);
+    p = jugar(p, ...manos.map((m, i) => tira(i, m[0]!)));
+    expect(p.mano.bazas[0]!.resultado).toBe(0);
+    expect(p.mano.turno).toBe(0);
+  });
+
+  it('el envido lo gana el tanto más alto de los seis', () => {
+    const p = jugar(partidaCon(manos), envido(0), quiero(1));
+    expect(p.mano.envido.resultado).toMatchObject({ ganador: 0, puntos: 2, tantos: [29, 29, 33, 20, 29, 20] });
+  });
+
+  it('se reparte a los seis, también sin sotas', () => {
+    const p = crearPartida({ jugadores: 6, puntosParaGanar: 30, sinSotas: true }, ['A', 'B', 'C', 'D', 'E', 'F'], 7);
+    const todas = p.mano.repartidas.flat();
+    expect(todas).toHaveLength(18);
+    expect(new Set(todas.map((x) => `${x.numero}-${x.palo}`)).size).toBe(18);
   });
 });

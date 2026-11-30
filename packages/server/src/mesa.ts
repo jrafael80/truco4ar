@@ -40,7 +40,7 @@ export class MesaRoom extends Room {
 
   onCreate(opciones: Partial<OpcionesMesa>) {
     this.config = {
-      jugadores: opciones?.jugadores === 4 ? 4 : 2,
+      jugadores: opciones?.jugadores === 4 || opciones?.jugadores === 6 ? opciones.jugadores : 2,
       puntosParaGanar: PUNTOS_PARTIDA.find((x) => x === opciones?.puntos) ?? 30,
       sinSotas: opciones?.sinSotas === true,
       flor: opciones?.flor === true,

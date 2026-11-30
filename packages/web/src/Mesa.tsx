@@ -65,7 +65,7 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
 
       <section className={`pano ${soloMano ? 'pano-compacto' : ''}`} aria-label="Mesa">
         {!soloMano && (
-        <div className="bazas">
+        <div className={`bazas ${v.jugadores.length > 2 ? 'bazas-muchas' : ''}`}>
           {[0, 1, 2].map((i) => (
             <ColumnaBaza key={i} numero={i + 1} baza={m.bazas[i]} v={v} miEquipo={miEquipo} />
           ))}

@@ -6,7 +6,7 @@ import { IconoPalo } from './Carta.tsx';
 export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alEntrar: (r: Room) => void }) {
   const [nombre, setNombre] = useState(nombreGuardado());
   const [codigo, setCodigo] = useState(codigoInicial);
-  const [jugadores, setJugadores] = useState<2 | 4>(2);
+  const [jugadores, setJugadores] = useState<2 | 4 | 6>(2);
   const [puntos, setPuntos] = useState<18 | 24 | 30>(30);
   const [sinSotas, setSinSotas] = useState(false);
   const [flor, setFlor] = useState(false);
@@ -80,10 +80,11 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
 
         {modo === 'crear' ? (
           <>
-            <fieldset className="opciones">
+            <fieldset className="opciones opciones-3">
               <legend>Jugadores</legend>
               <Opcion valor={2} actual={jugadores} cambiar={setJugadores} texto="2, mano a mano" />
               <Opcion valor={4} actual={jugadores} cambiar={setJugadores} texto="4, en parejas" />
+              <Opcion valor={6} actual={jugadores} cambiar={setJugadores} texto="6, tres contra tres" />
             </fieldset>
             <fieldset className="opciones opciones-3">
               <legend>Se juega a</legend>
