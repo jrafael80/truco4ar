@@ -17,7 +17,18 @@ export function Espera({ info, room, salir }: { info: InfoMesa; room: Room; sali
   const sentados = info.asientos.filter((a) => a !== null).length;
   const puedeEmpezar = [2, 4, 6].includes(sentados);
   const equipos = equiposPrevistos(info.asientos);
+  const linkPantalla = `${link}&pantalla=1`;
   const [copiado, setCopiado] = useState(false);
+  const [copiadoPantalla, setCopiadoPantalla] = useState(false);
+
+  async function copiarPantalla() {
+    try {
+      await navigator.clipboard.writeText(linkPantalla);
+      setCopiadoPantalla(true);
+    } catch {
+      // Sin portapapeles: queda el link para tocar o copiar a mano.
+    }
+  }
 
   async function compartir() {
     const datos = { title: 'Truco', text: `Sumate a la mesa ${info.codigo}`, url: link };
@@ -101,7 +112,12 @@ export function Espera({ info, room, salir }: { info: InfoMesa; room: Room; sali
         <p className="nota">
           Abrí este link en una tele, tablet o compu para ver ahí las cartas jugadas. En los celulares queda solo la mano.
         </p>
-        <p className="link-pantalla">{`${location.host}${location.pathname}?mesa=${info.codigo}&pantalla=1`}</p>
+        <a className="link-pantalla" href={linkPantalla} target="_blank" rel="noopener">
+          {linkPantalla}
+        </a>
+        <button className="boton" onClick={copiarPantalla}>
+          {copiadoPantalla ? 'Link copiado' : 'Copiar link de la pantalla'}
+        </button>
         {info.hayPantalla && <p className="nota">Hay una pantalla conectada.</p>}
       </section>
 

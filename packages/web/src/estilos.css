@@ -733,6 +733,8 @@ input {
 }
 
 .link-pantalla {
+  display: block;
+  color: var(--texto);
   margin: 0;
   font-weight: 700;
   word-break: break-all;
