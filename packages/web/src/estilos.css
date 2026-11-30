@@ -1282,3 +1282,55 @@ input {
 .planilla thead th {
   vertical-align: top;
 }
+
+/* ---------------------------------------------------------- palitos */
+
+.palitos {
+  flex-basis: 100%;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.tanteador:last-child .palitos {
+  align-items: flex-end;
+}
+
+.palitos-fila {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.palitos-buenas {
+  padding-top: 3px;
+  border-top: 1px solid var(--pano-claro);
+}
+
+.palitos-grupo {
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+}
+
+.palito {
+  stroke: var(--texto);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.palito-vacio {
+  stroke: var(--pano-claro);
+  stroke-width: 0.6;
+  stroke-dasharray: 1 1.5;
+}
+
+.tablero-equipo .palitos {
+  flex-basis: auto;
+}
+
+.tablero-equipo .palitos-grupo {
+  width: 24px;
+  height: 24px;
+}

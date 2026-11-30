@@ -4,6 +4,7 @@ import type { Equipo, InfoMesa, Vista } from '@truco/engine';
 import { QRCodeSVG } from 'qrcode.react';
 import { Carta } from './Carta.tsx';
 import { MesaRedonda } from './MesaRedonda.tsx';
+import { Palitos } from './Palitos.tsx';
 import { equiposPrevistos } from './Espera.tsx';
 import { TantosDeTodos, ganadorEnvido } from './Anotador.tsx';
 import { selloActual } from './Mesa.tsx';
@@ -64,6 +65,7 @@ export function Tablero({ info }: { info: InfoMesa }) {
             <span className={`marca-equipo equipo-${eq}`} aria-hidden />
             <span className="tablero-equipo-nombre">{nombresEquipo(v, info, eq)}</span>
             <strong>{v.puntos[eq]}</strong>
+            <Palitos puntos={v.puntos[eq]} total={v.config.puntosParaGanar} />
             <small className="malas-buenas">{malasBuenas(v.puntos[eq], v.config.puntosParaGanar)}</small>
           </div>
         ))}

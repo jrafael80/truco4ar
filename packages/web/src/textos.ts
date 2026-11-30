@@ -106,7 +106,7 @@ export function textoFlor(v: Vista, miEquipo: 0 | 1): string | null {
   return `Flor: ${quien} ${r.puntos} puntos (${tantos})`;
 }
 
-/** "Nosotros: mano 2, envido 2. Ellos: nada." */
+/** "Nosotros: mano 2, envido 2." (y lo del otro equipo, si sumó algo) */
 export function textoAnotacion(v: Vista, nombreEquipo: (eq: 0 | 1) => string): string | null {
   const a = v.mano.anotacion;
   if (!a) return null;
@@ -115,11 +115,15 @@ export function textoAnotacion(v: Vista, nombreEquipo: (eq: 0 | 1) => string): s
     ['envido', a.envido],
     ['flor', a.flor],
   ] as const;
-  return ([0, 1] as const)
+  // El equipo que ganó la mano primero; el que no sumó nada no se nombra.
+  const primero = a.truco[0] > 0 ? 0 : 1;
+  return ([primero, (1 - primero) as 0 | 1] as const)
     .map((eq) => {
       const partes = juegos.filter(([, p]) => p[eq] > 0).map(([n, p]) => `${n} ${p[eq]}`);
+      if (partes.length === 0) return null;
       const quien = nombreEquipo(eq);
-      return `${quien.charAt(0).toUpperCase()}${quien.slice(1)}: ${partes.length ? partes.join(', ') : 'nada'}.`;
+      return `${quien.charAt(0).toUpperCase()}${quien.slice(1)}: ${partes.join(', ')}.`;
     })
+    .filter(Boolean)
     .join(' ');
 }

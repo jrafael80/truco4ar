@@ -4,6 +4,7 @@ import type { AccionCliente, Anotacion, Baza, Equipo, InfoMesa, Vista } from '@t
 import { Anotador } from './Anotador.tsx';
 import { Carta } from './Carta.tsx';
 import { MesaRedonda } from './MesaRedonda.tsx';
+import { Palitos } from './Palitos.tsx';
 import { CANTO_TRUCO, NOMBRE_ENVIDO, NOMBRE_FLOR, NOMBRE_TRUCO, textoFlor, malasBuenas, textoPartida, textoAnotacion, textoEnvido, textoEvento, textoFinMano } from './textos.ts';
 
 export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
@@ -42,12 +43,14 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
         <div className="tanteador">
           <span>{miro ? 'Pareja 1' : 'Nosotros'}</span>
           <strong>{v.puntos[miEquipo]}</strong>
+          <Palitos puntos={v.puntos[miEquipo]} total={v.config.puntosParaGanar} />
           <small className="malas-buenas">{malasBuenas(v.puntos[miEquipo], v.config.puntosParaGanar)}</small>
         </div>
         <div className="a-cuanto">{textoPartida(v.config.puntosParaGanar)}</div>
         <div className="tanteador">
           <span>{miro ? 'Pareja 2' : 'Ellos'}</span>
           <strong>{v.puntos[(1 - miEquipo) as Equipo]}</strong>
+          <Palitos puntos={v.puntos[(1 - miEquipo) as Equipo]} total={v.config.puntosParaGanar} />
           <small className="malas-buenas">{malasBuenas(v.puntos[(1 - miEquipo) as Equipo], v.config.puntosParaGanar)}</small>
         </div>
       </header>
