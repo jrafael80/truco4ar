@@ -22,11 +22,20 @@ Bitácora del proyecto. Lo de arriba es lo que viene; lo tildado ya está hecho.
 - [x] Dos modos de mesa: **puntos declarados** (por defecto: se canta en voz alta y se anotan los puntos al cerrar la mano, con los tantos a la vista) y **canto declarado** (botones, puntos automáticos, sirve a distancia)
 - [ ] Cantos por reconocimiento de voz (descartado por ahora: se eligió anotar a mano, más natural y confiable)
 
-- [ ] Flor (opcional por mesa)
+- [x] Flor (opcional por mesa)
 - [x] Pantalla compartida para TV (link `?mesa=CODIGO&pantalla=1`; con pantalla conectada, el celu muestra solo la mano)
 - [ ] Animaciones y sonidos
 - [ ] PWA instalable
 - [ ] Desplegar en el servidor (Docker rootless detrás del proxy)
+
+## Fase 3 (primer entregable de ajustes)
+
+- [x] Partida en malas y buenas: 9 y 9, 12 y 12, 15 y 15
+- [x] Opción sin sotas (36 cartas)
+- [x] Mesa redonda: orden de juego, quién reparte, quién es mano, turno; elegir silla en la espera
+- [x] Mesa de 6, tres contra tres
+- [x] Pica-pica con rango configurable (desde X malas hasta Y buenas)
+- [ ] Definir la falta envido y otros detalles del pica-pica
 
 ## Notas
 

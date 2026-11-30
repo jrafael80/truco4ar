@@ -8,7 +8,9 @@ import { CANTO_TRUCO, NOMBRE_ENVIDO, NOMBRE_FLOR, NOMBRE_TRUCO, textoFlor, malas
 
 export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
   const v = info.vista!;
-  const yo = info.yo;
+  // En el pica-pica la vista es la de mi duelo: yo es mi lugar en el duelo.
+  const yo = v.yo;
+  const asientoDe = (i: number) => (v.pica ? v.pica.asientos[i]! : i);
   const miEquipo: Equipo = yo === null ? 0 : ((yo % 2) as Equipo);
   const enviar = (a: AccionCliente) => room.send('accion', a);
   const a = v.acciones;
@@ -49,11 +51,12 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
         </div>
       </header>
 
+      {v.pica && <AvisoPica v={v} />}
       <MesaRedonda
         sillas={v.jugadores.map((j, i) => ({
           nombre: j.nombre,
           equipo: j.equipo,
-          conectado: info.asientos[i]?.conectado,
+          conectado: info.asientos[asientoDe(i)]?.conectado,
           cartas: i === yo ? undefined : j.cartasEnMano,
         }))}
         abajo={yo ?? 0}
@@ -184,6 +187,12 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
             </p>
             {textoEnvido(v, miEquipo) && <p>{textoEnvido(v, miEquipo)}</p>}
             {textoFlor(v, miEquipo) && <p>{textoFlor(v, miEquipo)}</p>}
+            {v.pica && !v.pica.terminado && <p className="nota">Esperando que terminen los otros duelos.</p>}
+            {v.pica?.terminado && (
+              <p>
+                Pica-pica: nosotros {v.pica.puntosMano[miEquipo]}, ellos {v.pica.puntosMano[(1 - miEquipo) as Equipo]}
+              </p>
+            )}
             {a.anotar && (
               <button className="boton-texto" onClick={() => setCorrigiendo(true)}>
                 Corregir lo anotado
@@ -292,4 +301,29 @@ function textoEstado(v: Vista, yo: number | null): string {
   }
   if (m.turno === yo) return 'Te toca';
   return `Juega ${v.jugadores[m.turno]?.nombre}`;
+}
+
+/** Mano de pica-pica: contra quién juego y cómo van los otros duelos. */
+function AvisoPica({ v }: { v: Vista }) {
+  const pica = v.pica!;
+  const rival = v.jugadores[1 - (v.yo ?? 0)]?.nombre;
+  return (
+    <section className="aviso-pica" aria-label="Pica-pica">
+      <p className="aviso-pica-titulo">
+        Pica-pica{v.yo !== null ? `: vos contra ${rival}` : ''}
+      </p>
+      <ul className="aviso-pica-duelos">
+        {pica.duelos.map((d) => {
+          const dv = d.vista;
+          const nombres = dv.jugadores.map((j) => j.nombre).join(' – ');
+          const estado = dv.mano.fin ? 'terminó' : dv.mano.aAnotar ? 'anotando' : `${dv.mano.bazas.length}ª baza`;
+          return (
+            <li key={d.asientos.join('-')} className={d.asientos.join() === pica.asientos.join() ? 'aviso-pica-mio' : ''}>
+              {nombres} <small>{estado}</small>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }

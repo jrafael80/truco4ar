@@ -23,6 +23,12 @@ export interface Config {
   /** Se juega con flor. */
   flor?: boolean;
   /**
+   * Solo con 6: se alterna una mano redonda y una de pica-pica (tres duelos
+   * contra el de enfrente) mientras el que va ganando tiene entre `desde` y
+   * `hasta` puntos (sin incluir `hasta`).
+   */
+  picaPica?: { desde: number; hasta: number } | null;
+  /**
    * 'sistema' (canto declarado): los cantos se tocan en el celular y el sistema calcula los puntos.
    * 'voz' (puntos declarados): se canta en voz alta; el sistema maneja las cartas y al final de la mano se anotan los puntos.
    */
@@ -99,7 +105,7 @@ export type Evento =
   | { tipo: 'cierre'; jugador: number }
   | { tipo: 'anotado'; jugador: number; anotacion: Anotacion };
 
-export type MotivoFin = 'bazas' | 'noQuiero' | 'mazo' | 'finPartida' | 'anotado';
+export type MotivoFin = 'bazas' | 'noQuiero' | 'mazo' | 'finPartida' | 'anotado' | 'picaPica';
 
 export interface Mano {
   numero: number;
@@ -124,7 +130,25 @@ export interface Mano {
   /** Modo a viva voz: lo anotado (se puede corregir hasta la mano siguiente). */
   anotacion: Anotacion | null;
   eventos: Evento[];
+  /** Mano de pica-pica: un duelo por pareja de enfrentados. null en redondo. */
+  duelos: Duelo[] | null;
 }
+
+/** Un duelo del pica-pica: un mano a mano completo entre dos asientos enfrentados. */
+export interface Duelo {
+  /** [asiento del equipo 0, asiento del equipo 1]. En el duelo son los jugadores 0 y 1. */
+  asientos: [number, number];
+  partida: Partida;
+  /** Puntos de la partida al empezar la mano. */
+  inicio: [number, number];
+}
+
+/** Enfrentados en la mesa de seis, con el del equipo 0 primero. */
+export const PAREJAS_PICA: readonly [number, number][] = [
+  [0, 3],
+  [4, 1],
+  [2, 5],
+];
 
 export interface Partida {
   config: Config;
@@ -203,6 +227,7 @@ export function crearPartida(config: Config, nombres: string[], semilla: number)
 
 function repartir(p: Partida, reparte: number, numero: number): void {
   const n = cantidad(p);
+  const anterior = p.mano as Mano | undefined;
   const [mazo, azar] = mezclar(crearMazo(p.config.sinSotas), p.azar);
   p.azar = azar;
   const mano = (reparte + 1) % n;
@@ -213,7 +238,14 @@ function repartir(p: Partida, reparte: number, numero: number): void {
       repartidas[(mano + i) % n]!.push(mazo[vuelta * n + i]!);
     }
   }
-  p.mano = {
+  p.mano = manoNueva(numero, reparte, mano, repartidas);
+  if (tocaPicaPica(p, anterior)) {
+    p.mano.duelos = PAREJAS_PICA.map(([a, b]) => crearDuelo(p, a, b));
+  }
+}
+
+function manoNueva(numero: number, reparte: number, mano: number, repartidas: Carta[][]): Mano {
+  return {
     numero,
     reparte,
     mano,
@@ -228,7 +260,63 @@ function repartir(p: Partida, reparte: number, numero: number): void {
     aAnotar: null,
     anotacion: null,
     eventos: [],
+    duelos: null,
   };
+}
+
+/** Se pica después de una mano redonda, si el que va ganando está dentro del rango. */
+export function tocaPicaPica(p: Partida, anterior: Mano | undefined): boolean {
+  const r = p.config.picaPica;
+  if (p.config.jugadores !== 6 || !r || !anterior || anterior.duelos) return false;
+  const max = Math.max(p.puntos[0], p.puntos[1]);
+  return max >= r.desde && max < r.hasta;
+}
+
+function crearDuelo(p: Partida, a: number, b: number): Duelo {
+  const m = p.mano;
+  const n = cantidad(p);
+  const distancia = (j: number) => (j - m.mano + n) % n;
+  // Es mano en el duelo el que está más cerca del mano de la mesa.
+  const manoLocal = distancia(a) < distancia(b) ? 0 : 1;
+  const duelo: Partida = {
+    config: { ...p.config, jugadores: 2, picaPica: null },
+    nombres: [p.nombres[a]!, p.nombres[b]!],
+    puntos: [p.puntos[0], p.puntos[1]],
+    ganador: null,
+    azar: 0,
+    mano: manoNueva(m.numero, 1 - manoLocal, manoLocal, [m.repartidas[a]!, m.repartidas[b]!]),
+  };
+  return { asientos: [a, b], partida: duelo, inicio: [p.puntos[0], p.puntos[1]] };
+}
+
+/** El duelo de un asiento y su lugar en él. */
+export function dueloDe(m: Mano, jugador: number): { duelo: Duelo; local: 0 | 1 } | null {
+  for (const duelo of m.duelos ?? []) {
+    const local = duelo.asientos.indexOf(jugador);
+    if (local >= 0) return { duelo, local: local as 0 | 1 };
+  }
+  return null;
+}
+
+/** Suma a la partida lo que va dando cada duelo y cierra la mano cuando terminan todos. */
+function sincronizarPica(p: Partida): void {
+  const m = p.mano;
+  const duelos = m.duelos!;
+  const inicio = duelos[0]!.inicio;
+  const hecho: [number, number] = [0, 0];
+  for (const d of duelos) {
+    hecho[0] += d.partida.puntos[0] - d.inicio[0];
+    hecho[1] += d.partida.puntos[1] - d.inicio[1];
+  }
+  p.puntos = [inicio[0] + hecho[0], inicio[1] + hecho[1]];
+  const meta = p.config.puntosParaGanar;
+  p.ganador = p.puntos[0] >= meta || p.puntos[1] >= meta ? (p.puntos[0] >= p.puntos[1] ? 0 : 1) : null;
+  if (p.ganador !== null || duelos.every((d) => d.partida.mano.fin)) {
+    const ganador: Equipo = hecho[0] >= hecho[1] ? 0 : 1;
+    m.fin = { ganador, puntos: hecho[ganador], motivo: 'picaPica' };
+  } else {
+    m.fin = null;
+  }
 }
 
 // ---------------------------------------------------------------- validación
@@ -242,8 +330,14 @@ export function validar(p: Partida, a: Accion): string | null {
     return null;
   }
   const voz = p.config.cantos === 'voz';
+  if (m.duelos && a.tipo === 'anotar') {
+    const d = Number.isInteger(a.jugador) ? dueloDe(m, a.jugador) : null;
+    if (!d) return 'Jugador inválido';
+    return validar(d.duelo.partida, { ...a, jugador: d.local });
+  }
   if (a.tipo === 'anotar') return validarAnotacion(p, a);
   if (p.ganador !== null) return 'La partida terminó';
+  if (m.duelos && m.fin) return 'La mano terminó';
   if (m.fin || m.aAnotar) return 'La mano terminó';
   if (!['jugarCarta', 'cantarTruco', 'cantarEnvido', 'cantarFlor', 'responder', 'irseAlMazo', 'cerrarMano'].includes(a.tipo)) {
     return 'Acción desconocida';
@@ -253,6 +347,10 @@ export function validar(p: Partida, a: Accion): string | null {
   }
   if (!Number.isInteger(a.jugador) || a.jugador < 0 || a.jugador >= cantidad(p)) {
     return 'Jugador inválido';
+  }
+  if (m.duelos) {
+    const d = dueloDe(m, a.jugador)!;
+    return validar(d.duelo.partida, { ...a, jugador: d.local });
   }
   const eq = equipoDe(a.jugador);
   const hayCanto = m.truco.pendiente !== null || m.envido.pendiente !== null || m.flor.pendiente !== null;
@@ -404,6 +502,15 @@ export function aplicar(partida: Partida, a: Accion): Resultado {
   if (error) return { ok: false, error };
   const p = structuredClone(partida);
   const m = p.mano;
+
+  if (m.duelos && a.tipo !== 'siguienteMano') {
+    const d = dueloDe(m, a.jugador)!;
+    const r = aplicar(d.duelo.partida, { ...a, jugador: d.local });
+    if (!r.ok) return r;
+    d.duelo.partida = r.partida;
+    sincronizarPica(p);
+    return { ok: true, partida: p };
+  }
 
   switch (a.tipo) {
     case 'siguienteMano':

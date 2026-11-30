@@ -9,10 +9,11 @@ import { selloActual } from './Mesa.tsx';
 import { malasBuenas, textoAnotacion, textoEvento, textoPartida } from './textos.ts';
 
 function nombresEquipo(v: Vista | null, info: InfoMesa, eq: Equipo): string {
-  const nombres = v
+  const nombres = v && !v.pica
     ? v.jugadores.filter((j) => j.equipo === eq).map((j) => j.nombre)
     : info.asientos.filter((a, i) => a && i % 2 === eq).map((a) => a!.nombre);
-  return nombres.join(' y ') || `Pareja ${eq + 1}`;
+  if (nombres.length === 0) return `Pareja ${eq + 1}`;
+  return nombres.length === 1 ? nombres[0]! : `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`;
 }
 
 export function Tablero({ info }: { info: InfoMesa }) {
@@ -69,6 +70,10 @@ export function Tablero({ info }: { info: InfoMesa }) {
         </span>
       </header>
 
+      {v.pica ? (
+        <DuelosPica v={v} info={info} />
+      ) : (
+      <>
       <MesaRedonda
         tam="grande"
         sillas={v.jugadores.map((j, i) => ({
@@ -135,6 +140,63 @@ export function Tablero({ info }: { info: InfoMesa }) {
           </ul>
         )}
       </footer>
+      </>
+      )}
     </main>
+  );
+}
+
+/** Pica-pica en la tele: los tres duelos, cada uno con sus bazas. */
+function DuelosPica({ v, info }: { v: Vista; info: InfoMesa }) {
+  const pica = v.pica!;
+  return (
+    <section className="duelos-pica" aria-label="Pica-pica">
+      <h2 className="duelos-pica-titulo">Pica-pica</h2>
+      <div className="duelos-pica-grilla">
+        {pica.duelos.map((d) => {
+          const dv = d.vista;
+          const m = dv.mano;
+          const turno = m.fin || m.aAnotar ? null : m.turno;
+          return (
+            <article key={d.asientos.join('-')} className="duelo">
+              <header className="duelo-nombres">
+                {dv.jugadores.map((j, i) => (
+                  <span key={i} className={turno === i ? 'duelo-turno' : ''}>
+                    <span className={`marca-equipo equipo-${j.equipo}`} aria-hidden />
+                    {j.nombre}
+                    {m.mano === i && <small> (mano)</small>}
+                    {info.asientos[d.asientos[i]!] && !info.asientos[d.asientos[i]!]!.conectado && <small> sin conexión</small>}
+                  </span>
+                ))}
+              </header>
+              <div className="duelo-bazas">
+                {m.bazas.map((b, k) => (
+                  <div key={k} className="duelo-baza">
+                    {b.jugadas.map((j) => (
+                      <Carta key={j.jugador} carta={j.carta} chica />
+                    ))}
+                  </div>
+                ))}
+              </div>
+              <p className="duelo-estado">
+                {m.fin
+                  ? m.fin.motivo === 'anotado'
+                    ? textoAnotacion(dv, (eq) => dv.jugadores.find((j) => j.equipo === eq)?.nombre ?? '')
+                    : `Para ${dv.jugadores.find((j) => j.equipo === m.fin!.ganador)?.nombre}: ${m.fin.puntos}`
+                  : m.aAnotar
+                    ? 'Anotando…'
+                    : ''}
+              </p>
+            </article>
+          );
+        })}
+      </div>
+      {pica.terminado && v.ganador === null && (
+        <p className="tablero-fin">
+          Pica-pica: {nombresEquipo(v, info, 0)} {pica.puntosMano[0]}, {nombresEquipo(v, info, 1)} {pica.puntosMano[1]}
+        </p>
+      )}
+      {v.ganador !== null && <p className="tablero-fin">¡Ganaron {nombresEquipo(v, info, v.ganador)}!</p>}
+    </section>
   );
 }

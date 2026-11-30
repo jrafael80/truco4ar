@@ -13,6 +13,7 @@ import {
   type Evento,
   type Mano,
   type Partida,
+  dueloDe,
   equipoDe,
   validar,
 } from './partida.ts';
@@ -59,6 +60,20 @@ export interface Vista {
   };
   miMano: Carta[];
   acciones: AccionesPosibles;
+  /**
+   * Mano de pica-pica: la vista es la de mi duelo (jugadores 0 y 1 del duelo),
+   * con los puntos de la partida. null en redondo.
+   */
+  pica: {
+    /** Asientos de la mesa de mi duelo (o del primero, en la pantalla compartida). */
+    asientos: [number, number];
+    /** Los tres duelos, vistos desde afuera. */
+    duelos: { asientos: [number, number]; vista: Vista }[];
+    /** Terminaron todos los duelos. */
+    terminado: boolean;
+    /** Lo que sumó cada equipo en esta mano entre todos los duelos. */
+    puntosMano: [number, number];
+  } | null;
 }
 
 const SIN_ACCIONES: AccionesPosibles = {
@@ -102,6 +117,7 @@ export function accionesPosibles(p: Partida, jugador: number): AccionesPosibles 
 
 export function vistaDe(p: Partida, jugador: number | null): Vista {
   const m = p.mano;
+  if (m.duelos) return vistaPica(p, jugador);
   return structuredClone({
     yo: jugador,
     config: p.config,
@@ -129,5 +145,26 @@ export function vistaDe(p: Partida, jugador: number | null): Vista {
     },
     miMano: jugador === null ? [] : m.enMano[jugador]!,
     acciones: jugador === null ? SIN_ACCIONES : accionesPosibles(p, jugador),
+    pica: null,
   });
+}
+
+function vistaPica(p: Partida, jugador: number | null): Vista {
+  const m = p.mano;
+  const duelos = m.duelos!;
+  const mio = jugador === null ? null : dueloDe(m, jugador);
+  const duelo = mio?.duelo ?? duelos[0]!;
+  const v = vistaDe(duelo.partida, mio ? mio.local : null);
+  const inicio = duelo.inicio;
+  v.config = structuredClone(p.config);
+  v.puntos = [p.puntos[0], p.puntos[1]];
+  v.ganador = p.ganador;
+  if (mio) v.acciones.siguienteMano = validar(p, { tipo: 'siguienteMano' }) === null;
+  v.pica = {
+    asientos: duelo.asientos,
+    duelos: duelos.map((d) => ({ asientos: d.asientos, vista: vistaDe(d.partida, null) })),
+    terminado: m.fin !== null,
+    puntosMano: [p.puntos[0] - inicio[0], p.puntos[1] - inicio[1]],
+  };
+  return v;
 }

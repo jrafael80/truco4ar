@@ -1082,3 +1082,131 @@ input {
   font-size: 0.65rem;
   max-width: 50px;
 }
+
+.rango-pica {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2) var(--esp-4);
+  align-items: center;
+}
+
+.rango-pica label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.rango-pica select {
+  min-height: var(--toque);
+  min-width: 56px;
+  border-radius: 10px;
+  border: 2px solid var(--pano-claro);
+  background: var(--pano-hondo);
+  color: var(--texto);
+  font: inherit;
+  padding: 0 var(--esp-2);
+}
+
+.rango-pica .nota {
+  margin: 0;
+}
+
+.aviso-pica {
+  background: var(--pano-hondo);
+  border: 2px solid var(--oro);
+  border-radius: 14px;
+  padding: var(--esp-2) var(--esp-3);
+}
+
+.aviso-pica-titulo {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.aviso-pica-duelos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  font-size: var(--t-0);
+  color: var(--texto-suave);
+}
+
+.aviso-pica-duelos small {
+  opacity: 0.8;
+}
+
+.aviso-pica-mio {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.duelos-pica-titulo {
+  text-align: center;
+  font-family: var(--letra-cartel);
+  font-weight: 400;
+  margin: 0 0 var(--esp-3);
+}
+
+.duelos-pica-grilla {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--esp-4);
+}
+
+.duelo {
+  background: var(--pano-hondo);
+  border-radius: 18px;
+  padding: var(--esp-3);
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.duelo-nombres {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  font-weight: 700;
+  font-size: var(--t-2);
+}
+
+.duelo-nombres span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+}
+
+.duelo-turno {
+  border-color: var(--oro) !important;
+}
+
+.duelo-bazas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--esp-2);
+  min-height: 90px;
+}
+
+.duelo-baza {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+
+.duelo-estado {
+  margin: 0;
+  min-height: 1.4em;
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+@media (max-width: 900px) {
+  .duelos-pica-grilla {
+    grid-template-columns: 1fr;
+  }
+}

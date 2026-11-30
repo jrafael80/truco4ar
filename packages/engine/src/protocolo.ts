@@ -28,6 +28,8 @@ export interface OpcionesMesa {
   cantos?: Config['cantos'];
   sinSotas?: boolean;
   flor?: boolean;
+  /** Solo con 6: rango de puntos en que se pica. */
+  picaPica?: Config['picaPica'];
 }
 
 /** Opciones al entrar a una mesa. */

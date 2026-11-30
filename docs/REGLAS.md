@@ -109,6 +109,13 @@ Si en la primera baza se canta truco y el equipo rival todavía no jugó el envi
 - Contraflor al resto querida vale lo que le falta al que va ganando; no querida, 4 (o 6 si venía de contraflor).
 - Con puntos declarados, la flor se anota junto con el envido.
 
+## Pica-pica (mesa de 6, opcional)
+
+- Se configura al crear la mesa: desde cuántas malas hasta cuántas buenas se pica (por defecto, de las 5 malas a las 5 buenas). Cuenta el puntaje del equipo que va ganando.
+- Dentro de ese rango se alterna una mano **redonda** (los seis en equipo) y una de **pica-pica**: tres duelos mano a mano, cada uno contra el de enfrente (asientos 0-3, 1-4 y 2-5), con las cartas del mismo reparto.
+- En cada duelo es mano el que está más cerca del mano de la mesa. Cada duelo se juega completo (truco, envido, flor, mazo) y lo que gana cada uno suma a su equipo. La mano termina cuando terminan los tres duelos; si con eso un equipo llega al final, gana.
+- **Pendiente de definir:** cuánto vale la falta envido dentro de un duelo (hoy, lo que le falta al que va ganando, como en redondo) y otros detalles de reglamento del pica-pica.
+
 ## Irse al mazo
 
 El jugador en turno puede irse al mazo: su equipo abandona la mano y el rival suma lo que valía la mano en ese momento (1, o el truco querido). Con 4 jugadores se va todo el equipo.

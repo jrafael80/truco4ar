@@ -242,3 +242,54 @@ test('en la espera se puede cambiar de silla', async ({ browser }) => {
   await expect(ana.locator('.silla').nth(2)).toContainText('Beto');
   await expect(ana.locator('.silla').nth(1)).toContainText('Libre');
 });
+
+test('pica-pica: después de una redonda, cada uno juega contra el de enfrente', async ({ browser }) => {
+  const nombres = ['Ana', 'Beto', 'Caro', 'Dani', 'Eli', 'Fede'];
+  const ps = await Promise.all(nombres.map(() => jugador(browser)));
+  const ana = ps[0]!;
+  await ana.goto('/');
+  await ana.getByLabel('Tu nombre').fill('Ana');
+  await ana.getByRole('button', { name: '6, tres contra tres' }).click();
+  await ana.getByRole('button', { name: 'Canto declarado' }).click();
+  await ana.getByLabel(/Desde las/).selectOption('0');
+  await foto(ana, '40-inicio-pica');
+  await ana.locator('form .boton-principal').click();
+  const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
+  for (let i = 1; i < 6; i++) {
+    await ps[i]!.goto(`/?mesa=${codigo}`);
+    await ps[i]!.getByLabel('Tu nombre').fill(nombres[i]!);
+    await ps[i]!.locator('form .boton-principal').click();
+    await expect(ps[i]!.locator('.asientos')).toContainText(nombres[i]!);
+  }
+  const tele = await browser.newContext({ viewport: { width: 1280, height: 720 } }).then((c) => c.newPage());
+  await tele.goto(`/?mesa=${codigo}&pantalla=1`);
+  await expect(ana.getByText(/pica-pica de las 0 malas/)).toBeVisible();
+  await ana.getByRole('button', { name: 'Empezar' }).click();
+
+  // Mano redonda: Ana es mano y se va al mazo
+  await expect(ana.locator('.mi-mano .carta')).toHaveCount(3);
+  await expect(ana.locator('.aviso-pica')).toHaveCount(0);
+  await ana.getByRole('button', { name: 'Me voy al mazo' }).click();
+  await ana.getByRole('button', { name: 'Siguiente mano' }).click();
+
+  // Pica-pica: tres duelos de enfrentados
+  for (const p of ps) await expect(p.locator('.aviso-pica')).toBeVisible();
+  await expect(ana.locator('.aviso-pica-titulo')).toHaveText('Pica-pica: vos contra Dani');
+  await expect(ps[1]!.locator('.aviso-pica-titulo')).toHaveText('Pica-pica: vos contra Eli');
+  await expect(tele.locator('.duelo')).toHaveCount(3);
+  await foto(ana, '41-pica-celu');
+
+  // Se juegan los tres duelos hasta el final
+  for (let i = 0; i < 40; i++) {
+    if (await ana.getByRole('button', { name: 'Siguiente mano' }).count()) break;
+    if (!(await tirarAlguna(ps))) await ana.waitForTimeout(100);
+    await ana.waitForTimeout(80);
+  }
+  await foto(tele, '42-pica-tele');
+  await expect(ana.locator('.cartel-fin')).toContainText('Pica-pica: nosotros');
+  await foto(ana, '43-pica-fin');
+  await ana.getByRole('button', { name: 'Siguiente mano' }).click();
+  // Vuelve una redonda
+  await expect(ana.locator('.mi-mano .carta')).toHaveCount(3);
+  await expect(ana.locator('.aviso-pica')).toHaveCount(0);
+});

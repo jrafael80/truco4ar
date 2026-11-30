@@ -41,6 +41,7 @@ const MOTIVO: Record<MotivoFin, string> = {
   mazo: 'porque se fueron al mazo',
   finPartida: 'y con eso termina la partida',
   anotado: '',
+  picaPica: 'en el pica-pica',
 };
 
 export function textoEvento(e: Evento, v: Vista): string | null {

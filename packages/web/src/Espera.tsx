@@ -43,6 +43,8 @@ export function Espera({ info, room, salir }: { info: InfoMesa; room: Room; sali
           {info.config.jugadores} jugadores, a {textoPartida(info.config.puntosParaGanar)}
           {info.config.sinSotas && ', sin sotas'}
           {info.config.flor && ', con flor'}
+          {info.config.picaPica &&
+            `, pica-pica de las ${info.config.picaPica.desde} malas a las ${info.config.picaPica.hasta - info.config.puntosParaGanar / 2} buenas`}
         </h2>
         <div className="asientos">
           <MesaRedonda

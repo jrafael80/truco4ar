@@ -10,6 +10,10 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
   const [puntos, setPuntos] = useState<18 | 24 | 30>(30);
   const [sinSotas, setSinSotas] = useState(false);
   const [flor, setFlor] = useState(false);
+  const [pica, setPica] = useState(true);
+  const [picaDesde, setPicaDesde] = useState(5);
+  const [picaHasta, setPicaHasta] = useState(5);
+  const mitad = puntos / 2;
   const [cantos, setCantos] = useState<'voz' | 'sistema'>('voz');
   const [modo, setModo] = useState<'unirse' | 'crear'>(codigoInicial ? 'unirse' : 'crear');
   const [error, setError] = useState('');
@@ -36,7 +40,14 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
     setOcupado(true);
     try {
       const room =
-        modo === 'crear' ? await crearMesa(nombre.trim(), { jugadores, puntos, cantos, sinSotas, flor }) : await unirse(codigo, nombre.trim());
+        modo === 'crear' ? await crearMesa(nombre.trim(), {
+              jugadores,
+              puntos,
+              cantos,
+              sinSotas,
+              flor,
+              picaPica: jugadores === 6 && pica ? { desde: Math.min(picaDesde, mitad), hasta: mitad + Math.min(picaHasta, mitad) } : null,
+            }) : await unirse(codigo, nombre.trim());
       alEntrar(room);
     } catch (err) {
       setError(mensajeDeError(err));
@@ -102,6 +113,40 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
                 Sin sotas
               </button>
             </fieldset>
+            {jugadores === 6 && (
+              <fieldset className="opciones">
+                <legend>Pica-pica</legend>
+                <button type="button" className="opcion" aria-pressed={pica} onClick={() => setPica(true)}>
+                  Con pica-pica
+                </button>
+                <button type="button" className="opcion" aria-pressed={!pica} onClick={() => setPica(false)}>
+                  Solo redondo
+                </button>
+                {pica && (
+                  <div className="rango-pica">
+                    <label>
+                      Desde las
+                      <select value={Math.min(picaDesde, mitad)} onChange={(e) => setPicaDesde(Number(e.target.value))}>
+                        {Array.from({ length: mitad + 1 }, (_, i) => (
+                          <option key={i} value={i}>{i}</option>
+                        ))}
+                      </select>
+                      malas
+                    </label>
+                    <label>
+                      hasta las
+                      <select value={Math.min(picaHasta, mitad)} onChange={(e) => setPicaHasta(Number(e.target.value))}>
+                        {Array.from({ length: mitad }, (_, i) => (
+                          <option key={i + 1} value={i + 1}>{i + 1}</option>
+                        ))}
+                      </select>
+                      buenas
+                    </label>
+                    <p className="nota">Se alterna una mano redonda y una de pica-pica: cada uno juega contra el de enfrente.</p>
+                  </div>
+                )}
+              </fieldset>
+            )}
             <fieldset className="opciones">
               <legend>Flor</legend>
               <button type="button" className="opcion" aria-pressed={!flor} onClick={() => setFlor(false)}>

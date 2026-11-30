@@ -46,6 +46,13 @@ export class MesaRoom extends Room {
       flor: opciones?.flor === true,
       cantos: opciones?.cantos === 'sistema' ? 'sistema' : 'voz',
     };
+    const r = opciones?.picaPica;
+    const meta = this.config.puntosParaGanar;
+    if (this.config.jugadores === 6 && r && Number.isInteger(r.desde) && Number.isInteger(r.hasta)) {
+      const desde = Math.max(0, Math.min(r.desde, meta));
+      const hasta = Math.max(desde + 1, Math.min(r.hasta, meta));
+      this.config.picaPica = { desde, hasta };
+    }
     this.roomId = codigoNuevo();
     this.asientos = Array.from({ length: this.config.jugadores }, () => null);
     this.maxClients = this.config.jugadores + 4;

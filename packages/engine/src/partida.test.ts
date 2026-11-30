@@ -478,3 +478,71 @@ describe('seis jugadores (redondo)', () => {
     expect(new Set(todas.map((x) => `${x.numero}-${x.palo}`)).size).toBe(18);
   });
 });
+
+describe('pica-pica', () => {
+  const nombres = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const config: Config = { jugadores: 6, puntosParaGanar: 30, cantos: 'sistema', picaPica: { desde: 5, hasta: 20 } };
+
+  /** Termina la mano redonda con un no quiero y pasa a la siguiente. */
+  function cerrarRedonda(p: Partida): Partida {
+    const quien = p.mano.turno;
+    p = jugar(p, truco(quien), noQuiero((quien + 1) % 6));
+    return jugar(p, { tipo: 'siguienteMano' });
+  }
+
+  it('fuera del rango se juega siempre redondo', () => {
+    let p = crearPartida(config, nombres, 3);
+    p = cerrarRedonda(p);
+    expect(p.mano.duelos).toBeNull();
+  });
+
+  it('dentro del rango se alterna: una redonda y una de pica-pica con tres duelos de enfrentados', () => {
+    let p = crearPartida(config, nombres, 3);
+    p.puntos = [6, 2];
+    p = cerrarRedonda(p);
+    expect(p.mano.duelos?.map((d) => d.asientos)).toEqual([[0, 3], [4, 1], [2, 5]]);
+    // Cada duelo tiene las cartas repartidas a esos asientos
+    expect(p.mano.duelos![0]!.partida.mano.repartidas).toEqual([p.mano.repartidas[0], p.mano.repartidas[3]]);
+    // La vista de cada uno es su duelo
+    const v = vistaDe(p, 4);
+    expect(v.jugadores.map((j) => j.nombre)).toEqual(['E', 'B']);
+    expect(v.pica?.asientos).toEqual([4, 1]);
+  });
+
+  it('cada duelo suma a su equipo y la mano termina cuando terminan los tres', () => {
+    let p = crearPartida(config, nombres, 3);
+    p.puntos = [6, 2];
+    p = cerrarRedonda(p);
+    const antes = [...p.puntos];
+    // En cada duelo, el que tiene el turno canta truco y el rival no quiere
+    for (const d of p.mano.duelos!) {
+      const local = d.partida.mano.turno;
+      const asiento = d.asientos[local]!;
+      const rival = d.asientos[1 - local]!;
+      expect(aplicar(p, { tipo: 'siguienteMano' }).ok).toBe(false);
+      p = jugar(p, truco(asiento), noQuiero(rival));
+    }
+    expect(p.puntos[0] + p.puntos[1]).toBe(antes[0]! + antes[1]! + 3);
+    expect(p.mano.fin?.motivo).toBe('picaPica');
+    // Después del pica-pica vuelve una redonda
+    p = jugar(p, { tipo: 'siguienteMano' });
+    expect(p.mano.duelos).toBeNull();
+  });
+
+  it('no se puede jugar en el duelo de otro', () => {
+    let p = crearPartida(config, nombres, 3);
+    p.puntos = [6, 2];
+    p = cerrarRedonda(p);
+    const d = p.mano.duelos![0]!;
+    const local = d.partida.mano.turno;
+    // El rival de este duelo no puede tirar fuera de turno, y su acción se valida en su duelo
+    expect(aplicar(p, truco(d.asientos[1 - local]!)).ok).toBe(false);
+  });
+
+  it('sin pica-pica configurado, nunca se pica', () => {
+    let p = crearPartida({ ...config, picaPica: null }, nombres, 3);
+    p.puntos = [6, 2];
+    p = cerrarRedonda(p);
+    expect(p.mano.duelos).toBeNull();
+  });
+});
