@@ -26,7 +26,7 @@ Bitácora del proyecto. Lo de arriba es lo que viene; lo tildado ya está hecho.
 - [x] Pantalla compartida para TV (link `?mesa=CODIGO&pantalla=1`; con pantalla conectada, el celu muestra solo la mano)
 - [ ] Animaciones y sonidos
 - [ ] PWA instalable
-- [ ] Desplegar en el servidor (Docker rootless detrás del proxy)
+- [x] Desplegar en el servidor: Docker rootless de svc, público en https://zara.tail8f32cc.ts.net/truco/ (ver ~/server/services/truco)
 
 ## Fase 3 (primer entregable de ajustes)
 
