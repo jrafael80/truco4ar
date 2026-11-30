@@ -110,7 +110,7 @@ export function accionesPosibles(p: Partida, jugador: number): AccionesPosibles 
     anotar:
       p.config.cantos === 'voz' &&
       p.mano.aAnotar !== null &&
-      vale({ tipo: 'anotar', jugador, anotacion: { mano: { ganador: 0, puntos: 1 }, envido: null } }),
+      vale({ tipo: 'anotar', jugador, anotacion: { truco: [1, 0], envido: [0, 0], flor: [0, 0] } }),
     siguienteMano: vale({ tipo: 'siguienteMano' }),
   };
 }

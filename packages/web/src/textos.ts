@@ -106,11 +106,20 @@ export function textoFlor(v: Vista, miEquipo: 0 | 1): string | null {
   return `Flor: ${quien} ${r.puntos} puntos (${tantos})`;
 }
 
-/** "Mano para nosotros: 2. Envido para ellos: 2." */
+/** "Nosotros: mano 2, envido 2. Ellos: nada." */
 export function textoAnotacion(v: Vista, nombreEquipo: (eq: 0 | 1) => string): string | null {
   const a = v.mano.anotacion;
   if (!a) return null;
-  const mano = `Mano para ${nombreEquipo(a.mano.ganador)}: ${a.mano.puntos}`;
-  const envido = a.envido ? `. Envido para ${nombreEquipo(a.envido.ganador)}: ${a.envido.puntos}` : '';
-  return `${mano}${envido}.`;
+  const juegos = [
+    ['mano', a.truco],
+    ['envido', a.envido],
+    ['flor', a.flor],
+  ] as const;
+  return ([0, 1] as const)
+    .map((eq) => {
+      const partes = juegos.filter(([, p]) => p[eq] > 0).map(([n, p]) => `${n} ${p[eq]}`);
+      const quien = nombreEquipo(eq);
+      return `${quien.charAt(0).toUpperCase()}${quien.slice(1)}: ${partes.length ? partes.join(', ') : 'nada'}.`;
+    })
+    .join(' ');
 }

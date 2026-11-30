@@ -1228,3 +1228,57 @@ input {
   font-weight: 700;
   color: var(--oro);
 }
+
+.planilla {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.planilla th,
+.planilla td {
+  padding: var(--esp-2) 4px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.planilla tbody th,
+.planilla tfoot th {
+  text-align: left;
+  font-weight: 700;
+}
+
+.planilla thead th {
+  font-size: var(--t-1);
+}
+
+.planilla-sugerencia {
+  display: block;
+  font-weight: 400;
+  color: var(--texto-suave);
+  font-size: var(--t-0);
+}
+
+.planilla select {
+  width: 100%;
+  min-height: var(--toque);
+  border-radius: 10px;
+  border: 2px solid var(--pano-claro);
+  background: var(--pano-hondo);
+  color: var(--texto);
+  font: inherit;
+  padding: 0 var(--esp-2);
+}
+
+.planilla tfoot td,
+.planilla tfoot th {
+  border-top: 2px solid var(--pano-claro);
+}
+
+.planilla-total {
+  font-family: var(--letra-cartel);
+  font-size: var(--t-3);
+}
+
+.planilla thead th {
+  vertical-align: top;
+}

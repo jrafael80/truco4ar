@@ -35,11 +35,18 @@ export interface Config {
   cantos?: 'sistema' | 'voz';
 }
 
-/** Lo que se anota al final de una mano en el modo a viva voz. */
+/**
+ * Lo que se anota al final de una mano en el modo a viva voz, como en el papel:
+ * los puntos de cada equipo [equipo 0, equipo 1] en cada juego.
+ */
 export interface Anotacion {
-  mano: { ganador: Equipo; puntos: 1 | 2 | 3 | 4 };
-  envido: { ganador: Equipo; puntos: number } | null;
+  /** La mano (truco): la gana un solo equipo, de 1 a 4. */
+  truco: [number, number];
+  envido: [number, number];
+  flor: [number, number];
 }
+
+export const JUEGOS_ANOTACION = ['truco', 'envido', 'flor'] as const;
 
 export interface Jugada {
   jugador: number;
@@ -469,17 +476,17 @@ function validarAnotacion(p: Partida, a: Extract<Accion, { tipo: 'anotar' }>): s
   if (p.config.cantos !== 'voz') return 'En esta mesa los puntos los cuenta el sistema';
   if (!Number.isInteger(a.jugador) || a.jugador < 0 || a.jugador >= cantidad(p)) return 'Jugador inválido';
   if (!p.mano.aAnotar) return 'Todavía no terminó la mano';
-  const n = a.anotacion;
-  const esEquipo = (e: unknown) => e === 0 || e === 1;
-  if (typeof n !== 'object' || n === null || typeof n.mano !== 'object' || n.mano === null) return 'Anotación inválida';
-  if (!esEquipo(n.mano.ganador) || ![1, 2, 3, 4].includes(n.mano.puntos)) return 'Los puntos de la mano van de 1 a 4';
-  if (n.envido !== null) {
-    if (typeof n.envido !== 'object' || !esEquipo(n.envido.ganador)) return 'Anotación inválida';
-    const tope = p.config.puntosParaGanar;
-    if (!Number.isInteger(n.envido.puntos) || n.envido.puntos < 1 || n.envido.puntos > tope) {
-      return `Los puntos del envido van de 1 a ${tope}`;
-    }
-  }
+  const n = a.anotacion as Partial<Anotacion> | null;
+  const par = (x: unknown, max: number) =>
+    Array.isArray(x) && x.length === 2 && x.every((v) => Number.isInteger(v) && v >= 0 && v <= max);
+  if (typeof n !== 'object' || n === null) return 'Anotación inválida';
+  const meta = p.config.puntosParaGanar;
+  if (!par(n.truco, 4)) return 'Los puntos de la mano van de 0 a 4';
+  if (n.truco![0] > 0 === n.truco![1] > 0) return 'La mano la gana un solo equipo';
+  if (!par(n.envido, meta)) return `Los puntos del envido van de 0 a ${meta}`;
+  if (n.envido![0] > 0 && n.envido![1] > 0) return 'El envido lo gana un solo equipo';
+  if (!par(n.flor, meta)) return `Los puntos de la flor van de 0 a ${meta}`;
+  if (!p.config.flor && (n.flor![0] > 0 || n.flor![1] > 0)) return 'En esta mesa no se juega con flor';
   return null;
 }
 
@@ -745,35 +752,29 @@ function terminarMano(p: Partida, ganador: Equipo, puntos: number, motivo: Motiv
 
 function anotar(p: Partida, jugador: number, n: Anotacion): void {
   const m = p.mano;
-  const valores = (x: Anotacion): [number, number] => {
-    const r: [number, number] = [0, 0];
-    r[x.mano.ganador] += x.mano.puntos;
-    if (x.envido) r[x.envido.ganador] += x.envido.puntos;
-    return r;
-  };
+  const total = (x: Anotacion, eq: Equipo) => x.truco[eq] + x.envido[eq] + x.flor[eq];
   // Corrección: se descuenta lo anotado antes.
   if (m.anotacion) {
-    const [a, b] = valores(m.anotacion);
-    p.puntos[0] -= a;
-    p.puntos[1] -= b;
+    p.puntos[0] -= total(m.anotacion, 0);
+    p.puntos[1] -= total(m.anotacion, 1);
   }
   const anotacion: Anotacion = {
-    mano: { ganador: n.mano.ganador, puntos: n.mano.puntos },
-    envido: n.envido ? { ganador: n.envido.ganador, puntos: n.envido.puntos } : null,
+    truco: [n.truco[0], n.truco[1]],
+    envido: [n.envido[0], n.envido[1]],
+    flor: [n.flor[0], n.flor[1]],
   };
-  const [a, b] = valores(anotacion);
-  p.puntos[0] += a;
-  p.puntos[1] += b;
+  p.puntos[0] += total(anotacion, 0);
+  p.puntos[1] += total(anotacion, 1);
   m.anotacion = anotacion;
-  m.fin = { ganador: anotacion.mano.ganador, puntos: anotacion.mano.puntos, motivo: 'anotado' };
+  const ganadorMano: Equipo = anotacion.truco[0] > 0 ? 0 : 1;
+  m.fin = { ganador: ganadorMano, puntos: anotacion.truco[ganadorMano], motivo: 'anotado' };
   m.eventos.push({ tipo: 'anotado', jugador, anotacion });
-  // El envido se cuenta primero: si con él alguien llega, gana ese equipo.
+  // Envido y flor se cuentan primero: si con ellos alguien llega, gana ese equipo.
   const meta = p.config.puntosParaGanar;
-  const antesDeLaMano: [number, number] = [p.puntos[0], p.puntos[1]];
-  antesDeLaMano[anotacion.mano.ganador] -= anotacion.mano.puntos;
+  const antesDeLaMano: [number, number] = [p.puntos[0] - anotacion.truco[0], p.puntos[1] - anotacion.truco[1]];
   if (antesDeLaMano[0] >= meta) p.ganador = 0;
   else if (antesDeLaMano[1] >= meta) p.ganador = 1;
-  else if (p.puntos[anotacion.mano.ganador] >= meta) p.ganador = anotacion.mano.ganador;
+  else if (p.puntos[ganadorMano] >= meta) p.ganador = ganadorMano;
   else p.ganador = null;
 }
 

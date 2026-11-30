@@ -167,16 +167,19 @@ test('puntos declarados: se juegan las cartas y al final se anotan los puntos', 
   await expect(ana.locator('.anotador')).toBeVisible();
   await expect(ana.locator('.anotador')).toContainText('(por las bazas)');
 
-  // Ana anota: la mano valía truco, y hubo envido de 2
-  await ana.getByRole('button', { name: /^Truco/ }).click();
-  await ana.locator('.anotador').getByRole('button', { name: 'Sí', exact: true }).click();
+  // Ana anota en la planilla: la mano (sugerida por las bazas) valía truco, y Ellos ganaron un envido de 2
   await expect(ana.locator('.anotador-tantos')).toContainText('Puntos de cada uno');
-  await ana.locator('.anotador').getByRole('button', { name: '2', exact: true }).click();
+  const trucoNos = ana.getByLabel('Mano (truco) de Nosotros');
+  const trucoEllos = ana.getByLabel('Mano (truco) de Ellos');
+  const ganoNos = (await trucoNos.inputValue()) === '1';
+  await (ganoNos ? trucoNos : trucoEllos).selectOption('2');
+  await ana.getByLabel('Envido de Ellos').selectOption('2');
+  await expect(ana.locator('.planilla-total').first()).toHaveText(ganoNos ? '2' : '0');
   await foto(ana, '22-anotador');
   await ana.getByRole('button', { name: 'Anotar' }).click();
 
   // Los dos ven lo anotado y el puntaje suma 4 entre mano y envido
-  for (const p of [ana, beto]) await expect(p.locator('.cartel-titulo')).toContainText('Mano para');
+  for (const p of [ana, beto]) await expect(p.locator('.cartel-titulo')).toContainText('mano 2');
   const nos = Number(await ana.locator('.tanteador strong').first().textContent());
   const ellos = Number(await ana.locator('.tanteador strong').last().textContent());
   expect(nos + ellos).toBe(4);

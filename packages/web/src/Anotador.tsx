@@ -3,14 +3,10 @@
 import type { Anotacion, Equipo, Vista } from '@truco/engine';
 import { useState } from 'react';
 
-const VALOR_MANO = [
-  { puntos: 1, texto: 'Sin truco', detalle: '1' },
-  { puntos: 2, texto: 'Truco', detalle: '2' },
-  { puntos: 3, texto: 'Retruco', detalle: '3' },
-  { puntos: 4, texto: 'Vale cuatro', detalle: '4' },
-] as const;
+const TEXTO_TRUCO: Record<number, string> = { 0: '0', 1: '1', 2: '2 · truco', 3: '3 · retruco', 4: '4 · vale cuatro' };
 
-const VALOR_ENVIDO = [1, 2, 3, 4, 5, 7] as const;
+type Juego = 'truco' | 'envido' | 'flor';
+const NOMBRE_JUEGO: Record<Juego, string> = { truco: 'Mano (truco)', envido: 'Envido', flor: 'Flor' };
 
 /** Quién gana el envido según los tantos: el más alto, y en empate el más mano. */
 export function ganadorEnvido(v: Vista): { equipo: Equipo; jugador: number } | null {
@@ -36,87 +32,86 @@ export function Anotador({
 }) {
   const previa = v.mano.anotacion;
   const sugerido = ganadorEnvido(v);
-  const florEnMesa = v.config.flor === true;
-  const valores: number[] = florEnMesa ? [...new Set([...VALOR_ENVIDO, 3, 4, 6])].sort((a, b) => a - b) : [...VALOR_ENVIDO];
-  const falta = v.config.puntosParaGanar - Math.max(v.puntos[0], v.puntos[1]);
+  const meta = v.config.puntosParaGanar;
+  const juegos: Juego[] = v.config.flor ? ['truco', 'envido', 'flor'] : ['truco', 'envido'];
+  const ganadorSugerido = v.mano.aAnotar?.ganadorSugerido ?? null;
 
-  const [ganador, setGanador] = useState<Equipo | null>(previa?.mano.ganador ?? v.mano.aAnotar?.ganadorSugerido ?? null);
-  const [puntos, setPuntos] = useState<1 | 2 | 3 | 4>(previa?.mano.puntos ?? 1);
-  const [huboEnvido, setHuboEnvido] = useState(previa ? previa.envido !== null : false);
-  const [ganadorEnv, setGanadorEnv] = useState<Equipo | null>(previa?.envido?.ganador ?? sugerido?.equipo ?? null);
-  const [puntosEnv, setPuntosEnv] = useState<number>(previa?.envido?.puntos ?? 2);
+  const inicial = (): Anotacion => {
+    if (previa) return structuredClone(previa);
+    const truco: [number, number] = [0, 0];
+    if (ganadorSugerido !== null) truco[ganadorSugerido] = 1;
+    return { truco, envido: [0, 0], flor: [0, 0] };
+  };
+  const [nota, setNota] = useState<Anotacion>(inicial);
 
+  // Los dos equipos, el mío a la izquierda.
+  const columnas = [miEquipo, (1 - miEquipo) as Equipo] as const;
   const nombre = (eq: Equipo) => (eq === miEquipo ? 'Nosotros' : 'Ellos');
-  const listo = ganador !== null && (!huboEnvido || ganadorEnv !== null);
 
-  function confirmar() {
-    if (!listo) return;
-    anotar({
-      mano: { ganador: ganador!, puntos },
-      envido: huboEnvido ? { ganador: ganadorEnv!, puntos: puntosEnv } : null,
-    });
+  function poner(juego: Juego, eq: Equipo, valor: number) {
+    const fila: [number, number] = [...nota[juego]];
+    fila[eq] = valor;
+    // Cada juego lo gana un solo equipo: al darle puntos a uno, el otro queda en 0.
+    if (valor > 0) fila[(1 - eq) as Equipo] = 0;
+    setNota({ ...nota, [juego]: fila });
   }
+
+  const listo = (nota.truco[0] > 0) !== (nota.truco[1] > 0);
+  const total = (eq: Equipo) => juegos.reduce((s, j) => s + nota[j][eq], 0);
 
   return (
     <div className="panel anotador" role="dialog" aria-label="Anotar los puntos de la mano">
       <p className="cartel-titulo">Anotar la mano</p>
       {v.mano.tantos && <TantosDeTodos v={v} resaltar={sugerido?.jugador ?? null} />}
 
-      <fieldset className="opciones">
-        <legend>¿Quién se llevó la mano?</legend>
-        {([miEquipo, (1 - miEquipo) as Equipo] as const).map((eq) => (
-          <button key={eq} type="button" className="opcion" aria-pressed={ganador === eq} onClick={() => setGanador(eq)}>
-            {nombre(eq)}
-            {v.mano.aAnotar?.ganadorSugerido === eq && <small> ({motivoSugerencia(v)})</small>}
-          </button>
-        ))}
-      </fieldset>
-
-      <fieldset className="opciones opciones-4">
-        <legend>¿Cuánto valía?</legend>
-        {VALOR_MANO.map((o) => (
-          <button key={o.puntos} type="button" className="opcion" aria-pressed={puntos === o.puntos} onClick={() => setPuntos(o.puntos)}>
-            {o.texto}
-            <small> {o.detalle}</small>
-          </button>
-        ))}
-      </fieldset>
-
-      <fieldset className="opciones">
-        <legend>{florEnMesa ? '¿Se jugó envido o flor?' : '¿Se jugó el envido?'}</legend>
-        <button type="button" className="opcion" aria-pressed={!huboEnvido} onClick={() => setHuboEnvido(false)}>
-          No
-        </button>
-        <button type="button" className="opcion" aria-pressed={huboEnvido} onClick={() => setHuboEnvido(true)}>
-          Sí
-        </button>
-      </fieldset>
-
-      {huboEnvido && (
-        <>
-          <fieldset className="opciones">
-            <legend>{florEnMesa ? '¿Quién lo ganó?' : '¿Quién ganó el envido?'}</legend>
-            {([miEquipo, (1 - miEquipo) as Equipo] as const).map((eq) => (
-              <button key={eq} type="button" className="opcion" aria-pressed={ganadorEnv === eq} onClick={() => setGanadorEnv(eq)}>
-                {nombre(eq)}
-              </button>
+      <table className="planilla">
+        <thead>
+          <tr>
+            <th scope="col" />
+            {columnas.map((eq) => (
+              <th key={eq} scope="col">
+                <span className={`marca-equipo equipo-${eq}`} aria-hidden /> {nombre(eq)}
+                {ganadorSugerido === eq && <small className="planilla-sugerencia">ganó la mano ({motivoSugerencia(v)})</small>}
+              </th>
             ))}
-          </fieldset>
-          <fieldset className="opciones opciones-4">
-            <legend>¿Cuántos puntos?</legend>
-            {valores.map((n) => (
-              <button key={n} type="button" className="opcion" aria-pressed={puntosEnv === n} onClick={() => setPuntosEnv(n)}>
-                {n}
-              </button>
+          </tr>
+        </thead>
+        <tbody>
+          {juegos.map((juego) => (
+            <tr key={juego}>
+              <th scope="row">{NOMBRE_JUEGO[juego]}</th>
+              {columnas.map((eq) => (
+                <td key={eq}>
+                  <select
+                    aria-label={`${NOMBRE_JUEGO[juego]} de ${nombre(eq)}`}
+                    value={nota[juego][eq]}
+                    onChange={(e) => poner(juego, eq, Number(e.target.value))}
+                  >
+                    {Array.from({ length: (juego === 'truco' ? 4 : meta) + 1 }, (_, n) => (
+                      <option key={n} value={n}>
+                        {juego === 'truco' ? TEXTO_TRUCO[n] : n}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            {columnas.map((eq) => (
+              <td key={eq} className="planilla-total">
+                {total(eq)}
+              </td>
             ))}
-            <button type="button" className="opcion" aria-pressed={puntosEnv === falta && !valores.includes(falta)} onClick={() => setPuntosEnv(falta)}>
-              Falta <small>{falta}</small>
-            </button>
-          </fieldset>
-        </>
-      )}
+          </tr>
+        </tfoot>
+      </table>
+      {!listo && <p className="nota">La mano la gana un solo equipo: poné sus puntos (1 a 4).</p>}
 
-      <button className="boton boton-principal" disabled={!listo} onClick={confirmar}>
+      <button className="boton boton-principal" disabled={!listo} onClick={() => anotar(nota)}>
         {previa ? 'Guardar corrección' : 'Anotar'}
       </button>
       {cancelar && (

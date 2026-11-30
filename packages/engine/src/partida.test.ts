@@ -323,14 +323,14 @@ describe('vista', () => {
 
 describe('modo a viva voz', () => {
   const voz = (puntosParaGanar: 18 | 24 | 30 = 30) => partidaCon([FUERTE, DEBIL], { cantos: 'voz', puntosParaGanar });
-  const anotar = (jugador: number, mano: [0 | 1, 1 | 2 | 3 | 4], envido: [0 | 1, number] | null = null): Accion => ({
-    tipo: 'anotar',
-    jugador,
-    anotacion: {
-      mano: { ganador: mano[0], puntos: mano[1] },
-      envido: envido && { ganador: envido[0], puntos: envido[1] },
-    },
-  });
+  /** Anota la mano para un equipo y, si hubo, el envido para otro. */
+  const anotar = (jugador: number, mano: [0 | 1, number], envido: [0 | 1, number] | null = null): Accion => {
+    const truco: [number, number] = [0, 0];
+    truco[mano[0]] = mano[1];
+    const env: [number, number] = [0, 0];
+    if (envido) env[envido[0]] = envido[1];
+    return { tipo: 'anotar', jugador, anotacion: { truco, envido: env, flor: [0, 0] } };
+  };
 
   it('no hay botones de canto', () => {
     const p = voz();
@@ -365,8 +365,12 @@ describe('modo a viva voz', () => {
 
   it('valida lo que se anota', () => {
     const p = jugar(voz(18), { tipo: 'cerrarMano', jugador: 0 });
-    expect(aplicar(p, anotar(0, [0, 5 as 4])).ok).toBe(false);
-    expect(aplicar(p, anotar(0, [0, 1], [1, 19]))).toEqual({ ok: false, error: 'Los puntos del envido van de 1 a 18' });
+    expect(aplicar(p, anotar(0, [0, 5])).ok).toBe(false);
+    expect(aplicar(p, anotar(0, [0, 1], [1, 19]))).toEqual({ ok: false, error: 'Los puntos del envido van de 0 a 18' });
+    const ambos = { tipo: 'anotar', jugador: 0, anotacion: { truco: [1, 2], envido: [0, 0], flor: [0, 0] } } as Accion;
+    expect(aplicar(p, ambos)).toEqual({ ok: false, error: 'La mano la gana un solo equipo' });
+    const conFlor = { tipo: 'anotar', jugador: 0, anotacion: { truco: [1, 0], envido: [0, 0], flor: [3, 0] } } as Accion;
+    expect(aplicar(p, conFlor)).toEqual({ ok: false, error: 'En esta mesa no se juega con flor' });
   });
 
   it('gana quien llega primero, contando el envido antes que la mano', () => {
@@ -380,6 +384,15 @@ describe('modo a viva voz', () => {
     const p = jugar(voz(), { tipo: 'irseAlMazo', jugador: 1 }); // no es su turno
     expect(p.mano.aAnotar).toEqual({ motivo: 'mazo', ganadorSugerido: 0, jugador: 1 });
     expect(p.puntos).toEqual([0, 0]);
+  });
+
+  it('con flor en la mesa, la flor se anota aparte y cuenta antes que la mano', () => {
+    let p = partidaCon([FUERTE, DEBIL], { cantos: 'voz', flor: true, puntosParaGanar: 18 });
+    p.puntos = [15, 17];
+    p = jugar(p, { tipo: 'cerrarMano', jugador: 0 });
+    p = jugar(p, { tipo: 'anotar', jugador: 0, anotacion: { truco: [0, 1], envido: [0, 0], flor: [3, 0] } });
+    expect(p.puntos).toEqual([18, 18]);
+    expect(p.ganador).toBe(0);
   });
 
   it('en el modo con botones no se anota', () => {
