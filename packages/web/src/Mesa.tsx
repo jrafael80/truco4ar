@@ -23,7 +23,8 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
   const [confirmar, setConfirmar] = useState<'cierre' | 'mazo' | null>(null);
   const [corrigiendo, setCorrigiendo] = useState(false);
   const aVivaVoz = v.config.cantos === 'voz';
-  const nombreEquipo = (eq: Equipo) => (eq === miEquipo ? 'nosotros' : 'ellos');
+  const miro = yo === null;
+  const nombreEquipo = (eq: Equipo) => (miro ? `pareja ${eq + 1}` : eq === miEquipo ? 'nosotros' : 'ellos');
   const anotar = (anotacion: Anotacion) => {
     enviar({ tipo: 'anotar', anotacion });
     setCorrigiendo(false);
@@ -39,18 +40,19 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
     <main className="mesa">
       <header className="marcador" aria-label="Puntaje">
         <div className="tanteador">
-          <span>Nosotros</span>
+          <span>{miro ? 'Pareja 1' : 'Nosotros'}</span>
           <strong>{v.puntos[miEquipo]}</strong>
           <small className="malas-buenas">{malasBuenas(v.puntos[miEquipo], v.config.puntosParaGanar)}</small>
         </div>
         <div className="a-cuanto">{textoPartida(v.config.puntosParaGanar)}</div>
         <div className="tanteador">
-          <span>Ellos</span>
+          <span>{miro ? 'Pareja 2' : 'Ellos'}</span>
           <strong>{v.puntos[(1 - miEquipo) as Equipo]}</strong>
           <small className="malas-buenas">{malasBuenas(v.puntos[(1 - miEquipo) as Equipo], v.config.puntosParaGanar)}</small>
         </div>
       </header>
 
+      {miro && <p className="nota aviso-mirando">Estás mirando la partida.</p>}
       {v.pica && <AvisoPica v={v} />}
       <MesaRedonda
         sillas={v.jugadores.map((j, i) => ({
@@ -223,9 +225,14 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
               </button>
             )}
             {info.soyAnfitrion ? (
-              <button className="boton boton-principal" onClick={() => room.send('empezar')}>
-                Jugar otra
-              </button>
+              <>
+                <button className="boton boton-principal" onClick={() => room.send('empezar')}>
+                  Jugar otra
+                </button>
+                <button className="boton" onClick={() => room.send('volverASala')}>
+                  Volver a la sala (cambiar lugares)
+                </button>
+              </>
             ) : (
               <p className="nota">Quien creó la mesa puede empezar otra.</p>
             )}

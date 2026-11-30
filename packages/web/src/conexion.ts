@@ -39,7 +39,7 @@ export function olvidar() {
   }
 }
 
-export async function crearMesa(nombre: string, opciones: OpcionesMesa): Promise<Room> {
+export async function crearMesa(nombre: string, opciones: Partial<OpcionesMesa> = {}): Promise<Room> {
   const room = await cliente.create('mesa', { ...opciones, nombre });
   recordar(room, nombre);
   return room;

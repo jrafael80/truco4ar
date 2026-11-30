@@ -4,7 +4,8 @@
 
 export interface Silla {
   nombre: string | null;
-  equipo: 0 | 1;
+  /** null: todavía no se sabe (silla libre en la espera). */
+  equipo: 0 | 1 | null;
   conectado?: boolean;
   cartas?: number;
 }
@@ -68,7 +69,7 @@ export function MesaRedonda({
         const contenido = (
           <>
             <span className="silla-nombre">
-              <span className={`marca-equipo equipo-${s.equipo}`} aria-hidden />
+              {s.equipo !== null && <span className={`marca-equipo equipo-${s.equipo}`} aria-hidden />}
               {libre ? 'Libre' : s.nombre}
               {yo === i && ' (vos)'}
             </span>

@@ -7,10 +7,13 @@ import type { Vista } from './vista.ts';
 export interface InfoMesa {
   codigo: string;
   config: Config;
-  /** Un lugar por asiento; null si está libre. */
+  /** Antes de empezar: las 6 sillas (null si está libre). Con partida: los que juegan, en orden (el índice es el jugador). */
   asientos: ({ nombre: string; conectado: boolean } | null)[];
-  /** Mi asiento, o null si miro (pantalla compartida). */
+  /** Mi asiento, o null si miro (audiencia o pantalla compartida). */
   yo: number | null;
+  /** Los que miran sin jugar. */
+  audiencia: { nombre: string; conectado: boolean }[];
+  soyAudiencia: boolean;
   soyAnfitrion: boolean;
   /** Este cliente es una pantalla compartida (tele, tablet): ve la mesa, no tiene mano. */
   soyPantalla: boolean;
@@ -20,9 +23,8 @@ export interface InfoMesa {
   vista: Vista | null;
 }
 
-/** Opciones al crear una mesa. */
+/** Opciones de la mesa: se crean con valores por defecto y se ajustan en la sala de espera (mensaje "configurar"). */
 export interface OpcionesMesa {
-  jugadores: Config['jugadores'];
   puntos: Config['puntosParaGanar'];
   /** 'voz' (por defecto): se canta en voz alta y se anotan los puntos al final de cada mano. */
   cantos?: Config['cantos'];

@@ -31,9 +31,8 @@ test('dos jugadores arman la mesa y juegan una mano con truco', async ({ browser
   await expect(ana.getByRole('heading', { name: 'Truco' })).toBeVisible();
   await foto(ana, '01-inicio');
   await ana.getByLabel('Tu nombre').fill('Ana');
-  await ana.getByRole('button', { name: '2, mano a mano' }).click();
-  await ana.getByRole('button', { name: 'Canto declarado' }).click();
   await ana.locator('form .boton-principal').click();
+  await ana.getByRole('button', { name: 'Canto declarado' }).click();
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
   expect(codigo).toMatch(/^[A-Z0-9]{4}$/);
   await foto(ana, '02-espera');
@@ -81,7 +80,6 @@ test('al recargar la página se vuelve a la mesa', async ({ browser }) => {
   const ana = await jugador(browser);
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
-  await ana.getByRole('button', { name: '2, mano a mano' }).click();
   await ana.locator('form .boton-principal').click();
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
   await ana.reload();
@@ -104,9 +102,8 @@ test('una pantalla compartida muestra la mesa y los celulares solo la mano', asy
 
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
-  await ana.getByRole('button', { name: '2, mano a mano' }).click();
-  await ana.getByRole('button', { name: 'Canto declarado' }).click();
   await ana.locator('form .boton-principal').click();
+  await ana.getByRole('button', { name: 'Canto declarado' }).click();
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
 
   // La tele entra con el link de pantalla, sin nombre
@@ -148,7 +145,6 @@ test('puntos declarados: se juegan las cartas y al final se anotan los puntos', 
   const beto = await jugador(browser);
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
-  await ana.getByRole('button', { name: '2, mano a mano' }).click();
   await foto(ana, '20-inicio-con-cantos');
   await ana.locator('form .boton-principal').click(); // puntos declarados es el modo por defecto
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
@@ -203,11 +199,9 @@ test('seis jugadores: eligen silla, se ve la mesa redonda y juegan la primera ba
   const [ana] = ps;
   await ana!.goto('/');
   await ana!.getByLabel('Tu nombre').fill('Ana');
-  await ana!.getByRole('button', { name: '6, tres contra tres' }).click();
+  await ana!.locator('form .boton-principal').click();
   await ana!.getByRole('button', { name: 'Canto declarado' }).click();
   await ana!.getByRole('button', { name: 'Con flor' }).click();
-  await foto(ana!, '30-inicio-seis');
-  await ana!.locator('form .boton-principal').click();
   const codigo = (await ana!.locator('.codigo-grande').textContent())!.trim();
   for (let i = 1; i < 6; i++) {
     await ps[i]!.goto(`/?mesa=${codigo}`);
@@ -235,7 +229,6 @@ test('en la espera se puede cambiar de silla', async ({ browser }) => {
   const beto = await jugador(browser);
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
-  await ana.getByRole('button', { name: '4, en parejas' }).click();
   await ana.locator('form .boton-principal').click();
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
   await beto.goto(`/?mesa=${codigo}`);
@@ -253,11 +246,10 @@ test('pica-pica: después de una redonda, cada uno juega contra el de enfrente',
   const ana = ps[0]!;
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
-  await ana.getByRole('button', { name: '6, tres contra tres' }).click();
-  await ana.getByRole('button', { name: 'Canto declarado' }).click();
-  await ana.getByLabel(/Desde las/).selectOption('0');
-  await foto(ana, '40-inicio-pica');
   await ana.locator('form .boton-principal').click();
+  await ana.getByRole('button', { name: 'Canto declarado' }).click();
+  // Con menos de 6 sentados no aparece el pica-pica
+  await expect(ana.getByText('Pica-pica', { exact: true })).toHaveCount(0);
   const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
   for (let i = 1; i < 6; i++) {
     await ps[i]!.goto(`/?mesa=${codigo}`);
@@ -267,7 +259,10 @@ test('pica-pica: después de una redonda, cada uno juega contra el de enfrente',
   }
   const tele = await browser.newContext({ viewport: { width: 1280, height: 720 } }).then((c) => c.newPage());
   await tele.goto(`/?mesa=${codigo}&pantalla=1`);
-  await expect(ana.getByText(/pica-pica de las 0 malas/)).toBeVisible();
+  // Con 6 sentados aparece; todos lo ven
+  await ana.getByLabel(/Desde las/).selectOption('0');
+  await expect(ps[3]!.getByLabel(/Desde las/)).toHaveValue('0');
+  await foto(ps[3]!, '40-espera-pica');
   await ana.getByRole('button', { name: 'Empezar' }).click();
 
   // Mano redonda: Ana es mano y se va al mazo
@@ -296,4 +291,32 @@ test('pica-pica: después de una redonda, cada uno juega contra el de enfrente',
   // Vuelve una redonda
   await expect(ana.locator('.mi-mano .carta')).toHaveCount(3);
   await expect(ana.locator('.aviso-pica')).toHaveCount(0);
+});
+
+test('los que no se sientan miran, y la configuración se ve en vivo', async ({ browser }) => {
+  const [ana, beto, caro] = await Promise.all([jugador(browser), jugador(browser), jugador(browser)]);
+  await ana.goto('/');
+  await ana.getByLabel('Tu nombre').fill('Ana');
+  await ana.locator('form .boton-principal').click();
+  const codigo = (await ana.locator('.codigo-grande').textContent())!.trim();
+  for (const [p, n] of [[beto, 'Beto'], [caro, 'Caro']] as const) {
+    await p.goto(`/?mesa=${codigo}`);
+    await p.getByLabel('Tu nombre').fill(n);
+    await p.locator('form .boton-principal').click();
+  }
+  // Tres sentados: no se puede empezar
+  await expect(ana.getByRole('button', { name: 'Para empezar: 2, 4 o 6 sentados' })).toBeDisabled();
+  // La configuración la cambia Ana y la ven todos; los demás no la pueden tocar
+  await ana.getByRole('button', { name: 'Con flor' }).click();
+  await expect(beto.getByRole('button', { name: 'Con flor' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(beto.getByRole('button', { name: 'Con flor' })).toBeDisabled();
+  // Caro se para y queda mirando
+  await caro.getByRole('button', { name: 'Pararme y mirar' }).click();
+  await expect(ana.locator('.audiencia')).toContainText('Caro');
+  await foto(ana, '50-espera-audiencia');
+  await ana.getByRole('button', { name: 'Empezar con 2' }).click();
+  await expect(ana.locator('.mi-mano .carta')).toHaveCount(3);
+  await expect(caro.getByText('Estás mirando la partida.')).toBeVisible();
+  await expect(caro.locator('.mi-mano .carta')).toHaveCount(0);
+  await foto(caro, '51-mirando');
 });

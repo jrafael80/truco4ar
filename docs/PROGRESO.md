@@ -35,6 +35,7 @@ Bitácora del proyecto. Lo de arriba es lo que viene; lo tildado ya está hecho.
 - [x] Mesa redonda: orden de juego, quién reparte, quién es mano, turno; elegir silla en la espera
 - [x] Mesa de 6, tres contra tres
 - [x] Pica-pica con rango configurable (desde X malas hasta Y buenas)
+- [x] Mesa de 6 sillas: juegan los sentados (2, 4 o 6), el resto mira; configuración en la sala de espera
 - [ ] Definir la falta envido y otros detalles del pica-pica
 
 ## Notas

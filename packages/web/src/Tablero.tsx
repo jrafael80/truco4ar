@@ -4,6 +4,7 @@ import type { Equipo, InfoMesa, Vista } from '@truco/engine';
 import { QRCodeSVG } from 'qrcode.react';
 import { Carta } from './Carta.tsx';
 import { MesaRedonda } from './MesaRedonda.tsx';
+import { equiposPrevistos } from './Espera.tsx';
 import { TantosDeTodos, ganadorEnvido } from './Anotador.tsx';
 import { selloActual } from './Mesa.tsx';
 import { malasBuenas, textoAnotacion, textoEvento, textoPartida } from './textos.ts';
@@ -21,7 +22,8 @@ export function Tablero({ info }: { info: InfoMesa }) {
   const link = `${location.origin}${location.pathname}?mesa=${info.codigo}`;
 
   if (!v) {
-    const faltan = info.asientos.filter((a) => a === null).length;
+    const sentados = info.asientos.filter((a) => a !== null).length;
+    const equipos = equiposPrevistos(info.asientos);
     return (
       <main className="tablero tablero-espera">
         <div className="tablero-invitacion">
@@ -34,12 +36,12 @@ export function Tablero({ info }: { info: InfoMesa }) {
         <ol className="asientos tablero-asientos">
           {info.asientos.map((a, i) => (
             <li key={i} className={a ? '' : 'asiento-libre'}>
-              <span className={`marca-equipo equipo-${i % 2}`} aria-hidden />
+              {equipos[i] !== null && <span className={`marca-equipo equipo-${equipos[i]}`} aria-hidden />}
               <span className="asiento-nombre">{a ? a.nombre : 'Libre'}</span>
             </li>
           ))}
           <li className="tablero-falta">
-            {faltan > 0 ? `Faltan ${faltan}` : 'Listos: quien creó la mesa puede empezar'}
+            {[2, 4, 6].includes(sentados) ? `${sentados} sentados: se puede empezar` : `${sentados} sentados`}
           </li>
         </ol>
       </main>

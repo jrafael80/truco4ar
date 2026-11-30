@@ -1210,3 +1210,13 @@ input {
     grid-template-columns: 1fr;
   }
 }
+
+.audiencia {
+  margin: var(--esp-3) 0;
+  color: var(--texto-suave);
+}
+
+.aviso-mirando {
+  text-align: center;
+  margin: 0;
+}

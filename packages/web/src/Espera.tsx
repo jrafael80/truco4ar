@@ -1,13 +1,22 @@
 import type { Room } from '@colyseus/sdk';
-import type { InfoMesa } from '@truco/engine';
+import type { InfoMesa, OpcionesMesa } from '@truco/engine';
 import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
+import { Configuracion } from './Configuracion.tsx';
 import { MesaRedonda } from './MesaRedonda.tsx';
 import { textoPartida } from './textos.ts';
 
+/** Equipo que le tocaría a cada silla si se empieza ahora: alternado entre los sentados, en orden. */
+export function equiposPrevistos(asientos: InfoMesa['asientos']): (0 | 1 | null)[] {
+  let k = 0;
+  return asientos.map((a) => (a ? ((k++ % 2) as 0 | 1) : null));
+}
+
 export function Espera({ info, room, salir }: { info: InfoMesa; room: Room; salir: () => void }) {
   const link = `${location.origin}${location.pathname}?mesa=${info.codigo}`;
-  const faltan = info.asientos.filter((a) => a === null).length;
+  const sentados = info.asientos.filter((a) => a !== null).length;
+  const puedeEmpezar = [2, 4, 6].includes(sentados);
+  const equipos = equiposPrevistos(info.asientos);
   const [copiado, setCopiado] = useState(false);
 
   async function compartir() {
@@ -20,8 +29,6 @@ export function Espera({ info, room, salir }: { info: InfoMesa; room: Room; sali
       // Compartir cancelado: no pasa nada.
     }
   }
-
-  const equipos = info.config.jugadores > 2;
 
   return (
     <main className="espera">
@@ -40,37 +47,54 @@ export function Espera({ info, room, salir }: { info: InfoMesa; room: Room; sali
 
       <section className="panel">
         <h2 className="subtitulo">
-          {info.config.jugadores} jugadores, a {textoPartida(info.config.puntosParaGanar)}
-          {info.config.sinSotas && ', sin sotas'}
-          {info.config.flor && ', con flor'}
-          {info.config.picaPica &&
-            `, pica-pica de las ${info.config.picaPica.desde} malas a las ${info.config.picaPica.hasta - info.config.puntosParaGanar / 2} buenas`}
+          {sentados} {sentados === 1 ? 'sentado' : 'sentados'}, a {textoPartida(info.config.puntosParaGanar)}
         </h2>
         <div className="asientos">
           <MesaRedonda
             sillas={info.asientos.map((a, i) => ({
               nombre: a?.nombre ?? null,
-              equipo: (i % 2) as 0 | 1,
+              equipo: equipos[i] ?? null,
               conectado: a?.conectado,
             }))}
             abajo={info.yo ?? 0}
             yo={info.yo}
-            mano={0}
-            alElegir={info.yo !== null ? (i) => room.send('sentarse', i) : undefined}
+            alElegir={(i) => room.send('sentarse', i)}
           />
           <p className="nota">
-            {equipos ? 'Las parejas se sientan alternadas. ' : ''}Se juega hacia la derecha. Tocá un lugar libre para cambiarte.
+            Se juega con los sentados (2, 4 o 6), hacia la derecha; los equipos quedan alternados. Tocá una silla libre para
+            sentarte o cambiarte.
           </p>
+          {info.yo !== null && (
+            <button className="boton-texto" onClick={() => room.send('pararse')}>
+              Pararme y mirar
+            </button>
+          )}
         </div>
 
+        {info.audiencia.length > 0 && (
+          <p className="audiencia">
+            <strong>Mirando:</strong> {info.audiencia.map((a) => a.nombre).join(', ')}
+          </p>
+        )}
+
         {info.soyAnfitrion ? (
-          <button className="boton boton-principal" disabled={faltan > 0} onClick={() => room.send('empezar')}>
-            {faltan > 0 ? `Esperando ${faltan === 1 ? 'a 1 jugador' : `a ${faltan} jugadores`}` : 'Empezar'}
+          <button className="boton boton-principal" disabled={!puedeEmpezar} onClick={() => room.send('empezar')}>
+            {puedeEmpezar ? `Empezar con ${sentados}` : 'Para empezar: 2, 4 o 6 sentados'}
           </button>
         ) : (
-          <p className="nota">{faltan > 0 ? 'Esperando que se sienten todos.' : 'Esperando que empiece quien creó la mesa.'}</p>
+          <p className="nota">
+            {info.soyAudiencia ? 'Estás mirando. Tocá una silla libre para jugar. ' : ''}
+            {puedeEmpezar ? 'Esperando que empiece quien creó la mesa.' : 'Para empezar tiene que haber 2, 4 o 6 sentados.'}
+          </p>
         )}
       </section>
+
+      <Configuracion
+        config={info.config}
+        sentados={sentados}
+        editable={info.soyAnfitrion}
+        cambiar={(o: Partial<OpcionesMesa>) => room.send('configurar', o)}
+      />
 
       <section className="panel">
         <h2 className="subtitulo">Mesa en una pantalla</h2>
