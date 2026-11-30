@@ -1222,3 +1222,9 @@ input {
   text-align: center;
   margin: 0;
 }
+
+.ultimo-cambio {
+  margin: 0;
+  font-weight: 700;
+  color: var(--oro);
+}

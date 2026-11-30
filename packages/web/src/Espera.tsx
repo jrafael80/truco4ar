@@ -103,7 +103,8 @@ export function Espera({ info, room, salir }: { info: InfoMesa; room: Room; sali
       <Configuracion
         config={info.config}
         sentados={sentados}
-        editable={info.soyAnfitrion}
+        editable={!info.soyPantalla}
+        ultimoCambio={info.ultimoCambio}
         cambiar={(o: Partial<OpcionesMesa>) => room.send('configurar', o)}
       />
 

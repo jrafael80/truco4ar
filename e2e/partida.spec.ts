@@ -306,10 +306,12 @@ test('los que no se sientan miran, y la configuración se ve en vivo', async ({ 
   }
   // Tres sentados: no se puede empezar
   await expect(ana.getByRole('button', { name: 'Para empezar: 2, 4 o 6 sentados' })).toBeDisabled();
-  // La configuración la cambia Ana y la ven todos; los demás no la pueden tocar
+  // Cualquiera cambia la configuración y todos ven qué cambió y quién
   await ana.getByRole('button', { name: 'Con flor' }).click();
   await expect(beto.getByRole('button', { name: 'Con flor' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(beto.getByRole('button', { name: 'Con flor' })).toBeDisabled();
+  await beto.getByRole('button', { name: '12 y 12' }).click();
+  await expect(ana.getByRole('button', { name: '12 y 12' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(ana.locator('.ultimo-cambio')).toHaveText('Beto puso: 12 y 12');
   // Caro se para y queda mirando
   await caro.getByRole('button', { name: 'Pararme y mirar' }).click();
   await expect(ana.locator('.audiencia')).toContainText('Caro');

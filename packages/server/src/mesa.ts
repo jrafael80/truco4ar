@@ -38,6 +38,19 @@ export function codigoNuevo(largo = 4): string {
   return Array.from({ length: largo }, () => ALFABETO[Math.floor(Math.random() * ALFABETO.length)]).join('');
 }
 
+/** "con flor", "12 y 12", "pica-pica de las 5 malas a las 5 buenas". */
+function describirCambio(o: Partial<OpcionesMesa>, c: Config): string {
+  if (o.puntos) return `${o.puntos / 2} y ${o.puntos / 2}`;
+  if (o.sinSotas !== undefined) return o.sinSotas ? 'sin sotas' : 'con sotas';
+  if (o.flor !== undefined) return o.flor ? 'con flor' : 'sin flor';
+  if (o.cantos) return o.cantos === 'voz' ? 'puntos declarados' : 'canto declarado';
+  if (o.picaPica === null) return 'solo redondo';
+  if (o.picaPica && c.picaPica) {
+    return `pica-pica de las ${c.picaPica.desde} malas a las ${c.picaPica.hasta - c.puntosParaGanar / 2} buenas`;
+  }
+  return 'la configuración';
+}
+
 export class MesaRoom extends Room {
   config!: Config;
   /**
@@ -50,6 +63,7 @@ export class MesaRoom extends Room {
   partida: Partida | null = null;
   /** sessionIds de las pantallas compartidas. */
   pantallas = new Set<string>();
+  ultimoCambio: { nombre: string; texto: string } | null = null;
 
   onCreate(opciones: Partial<OpcionesMesa>) {
     this.config = {
@@ -133,12 +147,14 @@ export class MesaRoom extends Room {
     this.enviar();
   }
 
-  /** Quien creó la mesa ajusta la configuración en la sala de espera; todos la ven. */
+  /** Cualquiera en la mesa (sentado o mirando) ajusta la configuración en la sala de espera; todos la ven. */
   private configurar(client: Client, opciones: Partial<OpcionesMesa>) {
-    if (client.sessionId !== this.anfitrion) return this.error(client, 'La configuración la cambia quien creó la mesa');
-    if (this.partida && this.partida.ganador === null) return this.error(client, 'La partida ya está en juego');
+    const persona = this.personaDe(client);
+    if (!persona) return this.error(client, 'No estás en la mesa');
+    if (this.partida) return this.error(client, 'La configuración se cambia en la sala, antes de empezar');
     if (typeof opciones !== 'object' || opciones === null) return this.error(client, 'Opciones inválidas');
     this.configurarCon(opciones);
+    this.ultimoCambio = { nombre: persona.nombre, texto: describirCambio(opciones, this.config) };
     this.enviar();
   }
 
@@ -259,6 +275,7 @@ export class MesaRoom extends Room {
         audiencia: this.audiencia.map((a) => ({ nombre: a.nombre, conectado: a.conectado })),
         yo,
         soyAnfitrion: client.sessionId === this.anfitrion,
+        ultimoCambio: this.partida ? null : this.ultimoCambio,
         soyPantalla: this.pantallas.has(client.sessionId),
         soyAudiencia: this.audiencia.some((a) => a.sessionId === client.sessionId),
         hayPantalla: this.pantallas.size > 0,

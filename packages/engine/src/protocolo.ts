@@ -15,6 +15,8 @@ export interface InfoMesa {
   audiencia: { nombre: string; conectado: boolean }[];
   soyAudiencia: boolean;
   soyAnfitrion: boolean;
+  /** Último cambio de configuración en la sala: quién y qué. */
+  ultimoCambio: { nombre: string; texto: string } | null;
   /** Este cliente es una pantalla compartida (tele, tablet): ve la mesa, no tiene mano. */
   soyPantalla: boolean;
   /** Hay al menos una pantalla compartida conectada: los celulares pueden mostrar solo la mano. */

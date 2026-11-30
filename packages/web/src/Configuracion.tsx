@@ -8,10 +8,12 @@ export function Configuracion({
   sentados,
   editable,
   cambiar,
+  ultimoCambio = null,
 }: {
   config: Config;
   sentados: number;
   editable: boolean;
+  ultimoCambio?: { nombre: string; texto: string } | null;
   cambiar: (o: Partial<OpcionesMesa>) => void;
 }) {
   const mitad = config.puntosParaGanar / 2;
@@ -34,7 +36,12 @@ export function Configuracion({
   return (
     <section className="panel configuracion" aria-label="Configuración de la mesa">
       <h2 className="subtitulo">Cómo se juega</h2>
-      {!editable && <p className="nota">La configura quien creó la mesa. Se puede charlar mientras se suma la gente.</p>}
+      <p className="nota">Cualquiera de la mesa la puede cambiar mientras se suma la gente.</p>
+      {ultimoCambio && (
+        <p className="ultimo-cambio" role="status">
+          {ultimoCambio.nombre} puso: {ultimoCambio.texto}
+        </p>
+      )}
 
       <fieldset className="opciones opciones-3">
         <legend>Se juega a</legend>

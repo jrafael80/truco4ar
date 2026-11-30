@@ -36,7 +36,7 @@ Al crear la mesa se puede sacar las sotas (los 10), que valen poco: quedan 36 ca
 - Con 4 jugadores, equipos alternados: asientos 0 y 2 contra 1 y 3.
 - Con 6 jugadores, tres contra tres alternados (0, 2 y 4 contra 1, 3 y 5); cada uno tiene enfrente a un rival (el asiento +3).
 - La mesa tiene 6 sillas. Se juega con los que están sentados al empezar (2, 4 o 6), en el orden de la mesa y sin las sillas vacías, con los equipos alternados. Los que no se sientan miran la partida sin ver ninguna mano.
-- La configuración (puntos, sotas, flor, modo y pica-pica) se elige en la sala de espera, a la vista de todos; la cambia quien creó la mesa. El pica-pica se configura cuando hay 6 sentados.
+- La configuración (puntos, sotas, flor, modo y pica-pica) se elige en la sala de espera, a la vista de todos; la puede cambiar cualquiera de la mesa (se muestra quién hizo el último cambio). El pica-pica se configura cuando hay 6 sentados.
 - Se juega en sentido antihorario (hacia la derecha). Antes de empezar, cada uno puede cambiarse a una silla libre; la pantalla muestra la mesa redonda con quién reparte, quién es mano y a quién le toca.
 
 ## Bazas y quién gana la mano
