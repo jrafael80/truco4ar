@@ -1,49 +1,59 @@
-# Truco: cómo trabajar en este repo
+# Truco: working in this repo
 
-Truco argentino multijugador para celulares. Diseño en `docs/DISENO.md`, reglas en `docs/REGLAS.md`, avance en `docs/PROGRESO.md`.
+Multiplayer Argentine truco for phones. Design in `docs/DESIGN.md`, rules in `docs/RULES.md`, plans in `docs/ROADMAP.md`.
 
-El usuario sigue el proyecto desde el celular y quiere poca supervisión: avanzar solo, en pasos chicos y visibles.
+## Conventions
 
-## Ciclo de cada iteración
+- **English** for code (identifiers, files, CSS classes), comments, docs, tests and commit messages.
+- **Rioplatense Spanish** for everything players read on screen.
+- Truco terms stay as they are, also in code: truco, retruco, vale cuatro, envido, real envido, falta envido, flor, contraflor, parda, mano, malas and buenas, pica-pica.
 
-1. **Elegir el próximo paso** de `docs/PROGRESO.md` (el primero sin hacer). Que sea chico: algo que se pueda probar en minutos.
-2. **Implementar.** Reglas nuevas o cambiadas: primero el test en `packages/engine`, después el código, y actualizar `docs/REGLAS.md`.
-3. **Verificar todo** con `npm run verificar` (tests del motor, tipos, build, y prueba en navegador con capturas en celular). Mirar las capturas de `e2e/capturas/` antes de dar algo por bueno.
-4. **Commit** con mensaje en español que explique qué y por qué.
-5. **Actualizar `docs/PROGRESO.md`**: tildar lo hecho, anotar lo aprendido o pendiente.
-6. **Dejar corriendo** la versión nueva (`npm run servir`) para que el usuario la pruebe.
-7. **Reportar** en 2-4 líneas: qué cambió, cómo probarlo, qué sigue.
+## Iteration loop
 
-Si algo falla, se dice tal cual, con el error.
+1. **Pick the next step** from `docs/ROADMAP.md`. Keep it small: something that can be tried in minutes.
+2. **Implement.** New or changed rules: first the test in `packages/engine`, then the code, then update `docs/RULES.md`.
+3. **Verify everything** with `npm run verify` (engine tests, types, build and browser tests with phone screenshots). Look at `e2e/screenshots/` before calling anything done.
+4. **Commit** with a message that explains what and why.
+5. **Update `docs/ROADMAP.md`**: tick what's done, note what was learned or is pending.
 
-## Qué decido solo y qué consulto
+If something fails, report it as is, with the error.
 
-- **Solo:** todo lo técnico (estructura, librerías, nombres, refactors, tests), detalles visuales dentro de la dirección elegida, y variantes de reglas ya documentadas en `docs/REGLAS.md`.
-- **Consultar:** reglas que no estén en `docs/REGLAS.md` o que cambien cómo se juega, cambios grandes de alcance, y cualquier cosa fuera del repo (publicar en GitHub, tocar el servidor o el repo `~/server`, borrar datos).
+## What to decide and what to ask
 
-## Diseño visual
+- **Decide:** anything technical (structure, libraries, names, refactors, tests), visual details within the chosen direction, and rule variants already documented in `docs/RULES.md`.
+- **Ask first:** rules not in `docs/RULES.md` or that change how the game is played, big scope changes, and anything outside the repo (publishing, deploying, deleting data).
 
-- Usar la skill `frontend-design` antes de crear o cambiar pantallas. `theme-factory` sirve de referencia de paletas.
-- Los colores, tipografías y espaciados viven como variables CSS en `packages/web/src/tema.css`. No poner colores sueltos en los componentes.
-- Primero el celular en vertical (390×844). Botones de al menos 44 px. Contraste accesible.
-- Revisar cada cambio visual con capturas (skill `webapp-testing` o `npm run verificar`).
+## Visual design
 
-## Estructura
+- Colors, fonts and spacing live as CSS variables in `packages/web/src/theme.css`. No hard-coded colors in components.
+- Phone in portrait first (390×844). Buttons at least 44 px. Accessible contrast.
+- Check every visual change with screenshots (`npm run verify`).
+
+## Structure
 
 ```
-packages/engine   Reglas puras. Estado + acción → estado. Todo testeado (vitest).
-packages/server   Colyseus: una sala por mesa; manda a cada jugador su vista. Sirve la web compilada.
-packages/web      React + Vite. Se conecta por WebSocket.
-e2e/              Pruebas en navegador (Playwright) y capturas.
+packages/engine/src
+  cards.ts        Deck, truco ranking, envido and flor tanto
+  types.ts        Game types and constants
+  game.ts         createGame, validate, applyAction (truco, envido, flor, pica-pica)
+  view.ts         What each player can see and do
+  protocol.ts     Messages between server and web app
+packages/server/src
+  tableRoom.ts    One Colyseus room per table: seats, audience, settings, game
+packages/web/src
+  screens/        Home, Lobby, Table (phone), Board (shared screen)
+  components/     Card, RoundTable, ScoreSheet, Settings, TallyMarks
+  texts.ts        On-screen texts built from game state
+e2e/              Browser tests (Playwright) and screenshots
 ```
 
-Principios: el servidor es la autoridad; nadie recibe cartas ajenas; el motor no sabe de red ni de interfaz.
+Principles: the server is the authority; nobody receives other players' cards; the engine knows nothing about network or UI.
 
-## Comandos
+## Commands
 
 ```bash
-npm test            # tests del motor
-npm run typecheck   # tipos de los tres paquetes
-npm run verificar   # todo lo anterior + build + prueba en navegador con capturas
-npm run servir      # compila la web y levanta el servidor en el puerto 2567
+npm test            # engine tests
+npm run typecheck   # types of the three packages
+npm run verify      # all of the above + build + browser tests with screenshots
+npm run serve       # builds the web app and serves it on port 2567
 ```

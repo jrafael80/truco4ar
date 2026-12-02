@@ -14,8 +14,8 @@
     "build": "npm run build --workspace @truco/web",
     "start": "npm start --workspace @truco/server",
     "e2e": "playwright test -c e2e/playwright.config.ts",
-    "verificar": "npm test && npm run typecheck && npm run build && npm run e2e",
-    "servir": "npm run build && npm start"
+    "verify": "npm test && npm run typecheck && npm run build && npm run e2e",
+    "serve": "npm run build && npm start"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

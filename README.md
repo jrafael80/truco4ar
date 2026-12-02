@@ -1,34 +1,48 @@
 # Truco
 
-Truco argentino en el navegador: cada celular es la mano de un jugador y la mesa se sincroniza en tiempo real.
+Argentine truco in the browser, for playing in person: each phone is a player's hand, and the table stays in sync in real time. A TV or tablet can show the shared table.
 
-- [Diseño del juego](docs/DISENO.md)
-- [Reglas que implementa el motor](docs/REGLAS.md)
+- No accounts, nothing to install: players join with a short code, a link or a QR code.
+- 2, 4 or 6 players, with optional flor, pica-pica, games to 9, 12 or 15 (malas and buenas), and a deck with or without sotas.
+- Two ways to play: calls made out loud with a score sheet at the end of each hand, or calls tapped on the phone with automatic scoring.
 
-## Estructura (monorepo)
+The player-facing interface is in Rioplatense Spanish; the code and docs are in English.
+
+## Docs
+
+- [Game design](docs/DESIGN.md)
+- [Rules implemented by the engine](docs/RULES.md)
+- [Visual design](docs/VISUAL_DESIGN.md)
+- [Roadmap](docs/ROADMAP.md)
+
+## Structure
 
 ```
-packages/engine   Reglas puras (TypeScript + tests)
-packages/server   Servidor de salas en tiempo real (Colyseus)
-packages/web      App web para el celular (React + Vite)
+packages/engine   Pure game rules: state + action → new state (TypeScript, Vitest)
+packages/server   Real-time rooms (Colyseus); serves the built web app
+packages/web      Phone-first web app (React + Vite)
+e2e/              Browser tests (Playwright) with screenshots
 ```
 
-## Desarrollo
+## Development
+
+Requires Node 22.
 
 ```bash
 npm install
-npx playwright install chromium   # una vez, para las pruebas en navegador
-npm test          # tests del motor
-npm run verificar # tests, tipos, build y pruebas en navegador (capturas en e2e/capturas)
-npm run dev       # servidor + web en modo desarrollo
+npx playwright install chromium   # once, for the browser tests
+npm run dev       # server + web app in development mode
+npm test          # engine tests
+npm run typecheck # types of the three packages
+npm run verify    # tests, types, build and browser tests (screenshots in e2e/screenshots)
+npm run serve     # builds the web app and serves everything on port 2567
 ```
 
-## Probarlo desde el celular
+## Docker
 
 ```bash
-npm run servir                                          # compila la web y levanta todo en el puerto 2567
-tailscale serve --bg --https=8443 http://localhost:2567 # lo publica en tu red de Tailscale
+docker build -t truco .
+docker run -d -p 2567:2567 truco
 ```
 
-Después, con Tailscale prendido en el celular: `https://<nombre-del-equipo>.<tu-tailnet>.ts.net:8443`.
-Para dejar de publicarlo: `tailscale serve --https=8443 off`.
+The app works at the root or behind a path prefix (for example `/truco/`), so it can sit behind a reverse proxy. Health check: `GET /health`.

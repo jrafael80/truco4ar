@@ -1,4 +1,4 @@
-# Imagen del truco: compila la web y la sirve junto al servidor Colyseus.
+# Truco image: builds the web app and serves it with the Colyseus server.
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
