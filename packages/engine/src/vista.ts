@@ -1,170 +1,170 @@
 // Lo que cada jugador puede ver y hacer. Nunca incluye las cartas de los demás.
 
-import { type Carta, tanto } from './cartas.ts';
+import { type Card, tanto } from './cartas.ts';
 import {
-  type Accion,
-  type Baza,
-  type CantoEnvido,
-  type CantoFlor,
-  type EstadoFlor,
-  type Equipo,
-  type EstadoEnvido,
-  type EstadoTruco,
-  type Evento,
-  type Mano,
-  type Partida,
-  dueloDe,
-  equipoDe,
-  validar,
+  type Action,
+  type Trick,
+  type EnvidoCall,
+  type FlorCall,
+  type FlorState,
+  type Team,
+  type EnvidoState,
+  type TrucoState,
+  type GameEvent,
+  type Hand,
+  type Game,
+  duelOf,
+  teamOf,
+  validate,
 } from './partida.ts';
 
-export interface AccionesPosibles {
-  jugarCarta: boolean;
+export interface AvailableActions {
+  playCard: boolean;
   /** Nivel que se cantaría (1 truco, 2 retruco, 3 vale cuatro) o null. */
   truco: 1 | 2 | 3 | null;
-  envido: CantoEnvido[];
-  flor: CantoFlor[];
-  responder: boolean;
+  envido: EnvidoCall[];
+  flor: FlorCall[];
+  respond: boolean;
   /** Se puede responder "quiero" (a la flor sola no: se contesta con contraflor o achicándose). */
-  quiero: boolean;
-  irseAlMazo: boolean;
+  accept: boolean;
+  fold: boolean;
   /** Modo a viva voz: dar por terminada la mano (no quiero, al mazo). */
-  cerrarMano: boolean;
+  closeHand: boolean;
   /** Modo a viva voz: anotar (o corregir) los puntos de la mano. */
-  anotar: boolean;
-  siguienteMano: boolean;
+  recordScore: boolean;
+  nextHand: boolean;
 }
 
-export interface Vista {
+export interface View {
   /** Asiento del jugador, o null para la pantalla compartida. */
-  yo: number | null;
-  config: Partida['config'];
-  jugadores: { nombre: string; equipo: Equipo; cartasEnMano: number }[];
-  puntos: [number, number];
-  ganador: Equipo | null;
-  mano: {
-    numero: number;
-    reparte: number;
+  me: number | null;
+  config: Game['config'];
+  players: { name: string; team: Team; cardsInHand: number }[];
+  points: [number, number];
+  winner: Team | null;
+  hand: {
+    number: number;
+    dealer: number;
     lead: number;
-    turno: number;
-    bazas: Baza[];
-    truco: EstadoTruco;
-    envido: EstadoEnvido;
-    flor: EstadoFlor;
-    fin: Mano['fin'];
-    eventos: Evento[];
-    aAnotar: Mano['aAnotar'];
-    anotacion: Mano['anotacion'];
+    turn: number;
+    tricks: Trick[];
+    truco: TrucoState;
+    envido: EnvidoState;
+    flor: FlorState;
+    end: Hand['end'];
+    events: GameEvent[];
+    toScore: Hand['toScore'];
+    scoreEntry: Hand['scoreEntry'];
     /** Tanto de cada jugador: solo al terminar la mano en el modo a viva voz, para ayudar a anotar el envido. */
     tantos: number[] | null;
   };
-  miMano: Carta[];
-  acciones: AccionesPosibles;
+  myCards: Card[];
+  actions: AvailableActions;
   /**
    * Mano de pica-pica: la vista es la de mi duelo (jugadores 0 y 1 del duelo),
    * con los puntos de la partida. null en redondo.
    */
   pica: {
     /** Asientos de la mesa de mi duelo (o del primero, en la pantalla compartida). */
-    asientos: [number, number];
+    seats: [number, number];
     /** Los tres duelos, vistos desde afuera. */
-    duelos: { asientos: [number, number]; vista: Vista }[];
+    duels: { seats: [number, number]; view: View }[];
     /** Terminaron todos los duelos. */
-    terminado: boolean;
+    finished: boolean;
     /** Lo que sumó cada equipo en esta mano entre todos los duelos. */
-    puntosMano: [number, number];
+    handPoints: [number, number];
   } | null;
 }
 
-const SIN_ACCIONES: AccionesPosibles = {
-  jugarCarta: false,
+const NO_ACTIONS: AvailableActions = {
+  playCard: false,
   truco: null,
   envido: [],
   flor: [],
-  responder: false,
-  quiero: false,
-  irseAlMazo: false,
-  cerrarMano: false,
-  anotar: false,
-  siguienteMano: false,
+  respond: false,
+  accept: false,
+  fold: false,
+  closeHand: false,
+  recordScore: false,
+  nextHand: false,
 };
 
-export function accionesPosibles(p: Partida, jugador: number): AccionesPosibles {
-  const vale = (a: Accion) => validar(p, a) === null;
-  const m = p.mano;
-  const primera = m.enMano[jugador]?.[0];
-  const nivelTruco = (m.truco.pendiente ? m.truco.pendiente.nivel : m.truco.nivel) + 1;
+export function availableActions(p: Game, player: number): AvailableActions {
+  const isValid = (a: Action) => validate(p, a) === null;
+  const m = p.hand;
+  const first = m.inHand[player]?.[0];
+  const trucoLevel = (m.truco.pending ? m.truco.pending.level : m.truco.level) + 1;
   return {
-    jugarCarta: primera !== undefined && vale({ tipo: 'jugarCarta', jugador, carta: primera }),
-    truco: nivelTruco <= 3 && vale({ tipo: 'cantarTruco', jugador }) ? (nivelTruco as 1 | 2 | 3) : null,
-    envido: (['envido', 'realEnvido', 'faltaEnvido'] as const).filter((canto) =>
-      vale({ tipo: 'cantarEnvido', jugador, canto }),
+    playCard: first !== undefined && isValid({ kind: 'playCard', player: player, card: first }),
+    truco: trucoLevel <= 3 && isValid({ kind: 'callTruco', player: player }) ? (trucoLevel as 1 | 2 | 3) : null,
+    envido: (['envido', 'realEnvido', 'faltaEnvido'] as const).filter((call) =>
+      isValid({ kind: 'callEnvido', player: player, call: call }),
     ),
-    flor: (['flor', 'contraflor', 'contraflorAlResto'] as const).filter((canto) =>
-      vale({ tipo: 'cantarFlor', jugador, canto }),
+    flor: (['flor', 'contraflor', 'contraflorAlResto'] as const).filter((call) =>
+      isValid({ kind: 'callFlor', player: player, call: call }),
     ),
-    responder: vale({ tipo: 'responder', jugador, quiero: false }),
-    quiero: vale({ tipo: 'responder', jugador, quiero: true }),
-    irseAlMazo: vale({ tipo: 'irseAlMazo', jugador }),
-    cerrarMano: vale({ tipo: 'cerrarMano', jugador }),
-    anotar:
-      p.config.cantos === 'voz' &&
-      p.mano.aAnotar !== null &&
-      vale({ tipo: 'anotar', jugador, anotacion: { truco: [1, 0], envido: [0, 0], flor: [0, 0] } }),
-    siguienteMano: vale({ tipo: 'siguienteMano' }),
+    respond: isValid({ kind: 'respond', player: player, accept: false }),
+    accept: isValid({ kind: 'respond', player: player, accept: true }),
+    fold: isValid({ kind: 'fold', player: player }),
+    closeHand: isValid({ kind: 'closeHand', player: player }),
+    recordScore:
+      p.config.callMode === 'voice' &&
+      p.hand.toScore !== null &&
+      isValid({ kind: 'recordScore', player: player, scoreEntry: { truco: [1, 0], envido: [0, 0], flor: [0, 0] } }),
+    nextHand: isValid({ kind: 'nextHand' }),
   };
 }
 
-export function vistaDe(p: Partida, jugador: number | null): Vista {
-  const m = p.mano;
-  if (m.duelos) return vistaPica(p, jugador);
-  return structuredClone<Vista>({
-    yo: jugador,
+export function viewFor(p: Game, player: number | null): View {
+  const m = p.hand;
+  if (m.duels) return picaView(p, player);
+  return structuredClone<View>({
+    me: player,
     config: p.config,
-    jugadores: p.nombres.map((nombre, i) => ({
-      nombre,
-      equipo: equipoDe(i),
-      cartasEnMano: m.enMano[i]!.length,
+    players: p.names.map((name, i) => ({
+      name: name,
+      team: teamOf(i),
+      cardsInHand: m.inHand[i]!.length,
     })),
-    puntos: p.puntos,
-    ganador: p.ganador,
-    mano: {
-      numero: m.numero,
-      reparte: m.reparte,
+    points: p.points,
+    winner: p.winner,
+    hand: {
+      number: m.number,
+      dealer: m.dealer,
       lead: m.lead,
-      turno: m.turno,
-      bazas: m.bazas,
+      turn: m.turn,
+      tricks: m.tricks,
       truco: m.truco,
       envido: m.envido,
       flor: m.flor,
-      fin: m.fin,
-      eventos: m.eventos,
-      aAnotar: m.aAnotar,
-      anotacion: m.anotacion,
-      tantos: m.aAnotar ? m.repartidas.map(tanto) : null,
+      end: m.end,
+      events: m.events,
+      toScore: m.toScore,
+      scoreEntry: m.scoreEntry,
+      tantos: m.toScore ? m.dealt.map(tanto) : null,
     },
-    miMano: jugador === null ? [] : m.enMano[jugador]!,
-    acciones: jugador === null ? SIN_ACCIONES : accionesPosibles(p, jugador),
+    myCards: player === null ? [] : m.inHand[player]!,
+    actions: player === null ? NO_ACTIONS : availableActions(p, player),
     pica: null,
   });
 }
 
-function vistaPica(p: Partida, jugador: number | null): Vista {
-  const m = p.mano;
-  const duelos = m.duelos!;
-  const mio = jugador === null ? null : dueloDe(m, jugador);
-  const duelo = mio?.duelo ?? duelos[0]!;
-  const v = vistaDe(duelo.partida, mio ? mio.local : null);
-  const inicio = duelo.inicio;
+function picaView(p: Game, player: number | null): View {
+  const m = p.hand;
+  const duels = m.duels!;
+  const mine = player === null ? null : duelOf(m, player);
+  const duel = mine?.duel ?? duels[0]!;
+  const v = viewFor(duel.game, mine ? mine.local : null);
+  const startScore = duel.startScore;
   v.config = structuredClone(p.config);
-  v.puntos = [p.puntos[0], p.puntos[1]];
-  v.ganador = p.ganador;
-  if (mio) v.acciones.siguienteMano = validar(p, { tipo: 'siguienteMano' }) === null;
+  v.points = [p.points[0], p.points[1]];
+  v.winner = p.winner;
+  if (mine) v.actions.nextHand = validate(p, { kind: 'nextHand' }) === null;
   v.pica = {
-    asientos: duelo.asientos,
-    duelos: duelos.map((d) => ({ asientos: d.asientos, vista: vistaDe(d.partida, null) })),
-    terminado: m.fin !== null,
-    puntosMano: [p.puntos[0] - inicio[0], p.puntos[1] - inicio[1]],
+    seats: duel.seats,
+    duels: duels.map((d) => ({ seats: d.seats, view: viewFor(d.game, null) })),
+    finished: m.end !== null,
+    handPoints: [p.points[0] - startScore[0], p.points[1] - startScore[1]],
   };
   return v;
 }

@@ -1,37 +1,37 @@
-import type { Carta as TCarta, Palo } from '@truco/engine';
+import type { Card as TCarta, Suit } from '@truco/engine';
 
-const FIGURA: Record<number, string> = { 10: '10', 11: '11', 12: '12' };
+const FACE_CARD: Record<number, string> = { 10: '10', 11: '11', 12: '12' };
 
 /** Dibujo simple de cada palo de la baraja española. */
-export function IconoPalo({ palo, tam = 40 }: { palo: Palo; tam?: number }) {
-  const comun = { width: tam, height: tam, viewBox: '0 0 40 40', 'aria-hidden': true } as const;
-  switch (palo) {
-    case 'oro':
+export function SuitIcon({ suit: suit, size: size = 40 }: { suit: Suit; size?: number }) {
+  const common = { width: size, height: size, viewBox: '0 0 40 40', 'aria-hidden': true } as const;
+  switch (suit) {
+    case 'coins':
       return (
-        <svg {...comun}>
-          <circle cx="20" cy="20" r="16" fill="var(--oro)" />
+        <svg {...common}>
+          <circle cx="20" cy="20" r="16" fill="var(--gold)" />
           <circle cx="20" cy="20" r="10" fill="none" stroke="#9a6f07" strokeWidth="2.5" />
           <circle cx="20" cy="20" r="3.5" fill="#9a6f07" />
         </svg>
       );
-    case 'copa':
+    case 'cups':
       return (
-        <svg {...comun}>
-          <path d="M8 6h24c0 10-4 16-10 17v7h6v4H12v-4h6v-7C12 22 8 16 8 6z" fill="var(--copa)" />
+        <svg {...common}>
+          <path d="M8 6h24c0 10-4 16-10 17v7h6v4H12v-4h6v-7C12 22 8 16 8 6z" fill="var(--cups)" />
         </svg>
       );
-    case 'espada':
+    case 'swords':
       return (
-        <svg {...comun}>
-          <path d="M20 2l4 6v18h-8V8z" fill="var(--espada)" />
-          <rect x="10" y="26" width="20" height="4" rx="2" fill="var(--espada)" />
-          <rect x="18" y="30" width="4" height="7" fill="var(--espada)" />
+        <svg {...common}>
+          <path d="M20 2l4 6v18h-8V8z" fill="var(--swords)" />
+          <rect x="10" y="26" width="20" height="4" rx="2" fill="var(--swords)" />
+          <rect x="18" y="30" width="4" height="7" fill="var(--swords)" />
         </svg>
       );
-    case 'basto':
+    case 'clubs':
       return (
-        <svg {...comun}>
-          <path d="M15 4c6-2 11 1 11 6l-3 26h-6L14 12c-2-3-2-7 1-8z" fill="var(--basto)" />
+        <svg {...common}>
+          <path d="M15 4c6-2 11 1 11 6l-3 26h-6L14 12c-2-3-2-7 1-8z" fill="var(--clubs)" />
           <circle cx="17" cy="11" r="2" fill="#2a5626" />
           <circle cx="21" cy="19" r="2" fill="#2a5626" />
         </svg>
@@ -39,49 +39,49 @@ export function IconoPalo({ palo, tam = 40 }: { palo: Palo; tam?: number }) {
   }
 }
 
-const NOMBRE_PALO: Record<Palo, string> = { espada: 'espadas', basto: 'bastos', oro: 'oros', copa: 'copas' };
+const SUIT_NAME: Record<Suit, string> = { swords: 'espadas', clubs: 'bastos', coins: 'oros', cups: 'copas' };
 
-export function Carta({
-  carta,
-  chica = false,
+export function Card({
+  card: card,
+  small: small = false,
   onClick,
-  deshabilitada = false,
+  disabled: disabled = false,
 }: {
-  carta: TCarta;
-  chica?: boolean;
+  card: TCarta;
+  small?: boolean;
   onClick?: () => void;
-  deshabilitada?: boolean;
+  disabled?: boolean;
 }) {
-  const numero = FIGURA[carta.numero] ?? String(carta.numero);
-  const etiqueta = `${carta.numero} de ${NOMBRE_PALO[carta.palo]}`;
-  const contenido = (
+  const number = FACE_CARD[card.number] ?? String(card.number);
+  const tag = `${card.number} de ${SUIT_NAME[card.suit]}`;
+  const content = (
     <>
-      <span className="carta-numero" style={{ color: `var(--${carta.palo})` }}>
-        {numero}
+      <span className="card-rank" style={{ color: `var(--${card.suit})` }}>
+        {number}
       </span>
-      <span className="carta-palo">
-        <IconoPalo palo={carta.palo} tam={chica ? 26 : 48} />
+      <span className="card-suit">
+        <SuitIcon suit={card.suit} size={small ? 26 : 48} />
       </span>
-      <span className="carta-numero carta-numero-abajo" style={{ color: `var(--${carta.palo})` }}>
-        {numero}
+      <span className="card-rank card-rank-bottom" style={{ color: `var(--${card.suit})` }}>
+        {number}
       </span>
     </>
   );
-  const clase = `carta ${chica ? 'carta-chica' : ''}`;
+  const cls = `card ${small ? 'card-small' : ''}`;
   if (onClick) {
     return (
-      <button className={`${clase} carta-boton`} onClick={onClick} disabled={deshabilitada} aria-label={`Tirar el ${etiqueta}`}>
-        {contenido}
+      <button className={`${cls} card-button`} onClick={onClick} disabled={disabled} aria-label={`Tirar el ${tag}`}>
+        {content}
       </button>
     );
   }
   return (
-    <div className={clase} role="img" aria-label={etiqueta}>
-      {contenido}
+    <div className={cls} role="img" aria-label={tag}>
+      {content}
     </div>
   );
 }
 
-export function Dorso({ chica = true }: { chica?: boolean }) {
-  return <div className={`carta carta-dorso ${chica ? 'carta-mini' : ''}`} aria-hidden />;
+export function CardBack({ small: small = true }: { small?: boolean }) {
+  return <div className={`card card-back ${small ? 'card-mini' : ''}`} aria-hidden />;
 }

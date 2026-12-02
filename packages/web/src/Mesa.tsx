@@ -1,210 +1,210 @@
 import type { Room } from '@colyseus/sdk';
 import { useState } from 'react';
-import type { AccionCliente, Anotacion, Baza, Equipo, InfoMesa, Vista } from '@truco/engine';
-import { Anotador } from './Anotador.tsx';
-import { Carta } from './Carta.tsx';
-import { MesaRedonda } from './MesaRedonda.tsx';
-import { Palitos } from './Palitos.tsx';
-import { CANTO_TRUCO, NOMBRE_ENVIDO, NOMBRE_FLOR, NOMBRE_TRUCO, textoFlor, malasBuenas, textoPartida, textoAnotacion, textoEnvido, textoEvento, textoFinMano } from './textos.ts';
+import type { ClientAction, ScoreEntry, Trick, Team, TableInfo, View } from '@truco/engine';
+import { ScoreSheet } from './Anotador.tsx';
+import { Card } from './Carta.tsx';
+import { RoundTable } from './MesaRedonda.tsx';
+import { TallyMarks } from './Palitos.tsx';
+import { TRUCO_SHOUT, ENVIDO_NAME, FLOR_NAME, TRUCO_NAME, florText, scoreLabel, gameLengthText, scoreEntryText, envidoText, eventText, handEndText } from './textos.ts';
 
-export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
-  const v = info.vista!;
+export function Table({ info, room }: { info: TableInfo; room: Room }) {
+  const v = info.view!;
   // En el pica-pica la vista es la de mi duelo: yo es mi lugar en el duelo.
-  const yo = v.yo;
-  const asientoDe = (i: number) => (v.pica ? v.pica.asientos[i]! : i);
-  const miEquipo: Equipo = yo === null ? 0 : ((yo % 2) as Equipo);
-  const enviar = (a: AccionCliente) => room.send('accion', a);
-  const a = v.acciones;
-  const m = v.mano;
+  const me = v.me;
+  const seatOf = (i: number) => (v.pica ? v.pica.seats[i]! : i);
+  const myTeam: Team = me === null ? 0 : ((me % 2) as Team);
+  const sendAction = (a: ClientAction) => room.send('action', a);
+  const a = v.actions;
+  const m = v.hand;
 
   // Con una pantalla compartida conectada, el celular muestra solo la mano (salvo que se pida ver la mesa).
-  const [verMesa, setVerMesa] = useState(false);
-  const soloMano = info.hayPantalla && !verMesa;
+  const [showTable, setShowTable] = useState(false);
+  const handOnly = info.hasScreen && !showTable;
   // Modo puntos declarados
-  const [confirmar, setConfirmar] = useState<'cierre' | 'mazo' | null>(null);
-  const [corrigiendo, setCorrigiendo] = useState(false);
-  const aVivaVoz = v.config.cantos === 'voz';
-  const miro = yo === null;
-  const nombreEquipo = (eq: Equipo) => (miro ? `pareja ${eq + 1}` : eq === miEquipo ? 'nosotros' : 'ellos');
-  const anotar = (anotacion: Anotacion) => {
-    enviar({ tipo: 'anotar', anotacion });
-    setCorrigiendo(false);
+  const [confirming, setConfirming] = useState<'close' | 'fold' | null>(null);
+  const [correcting, setCorrecting] = useState(false);
+  const byVoice = v.config.callMode === 'voice';
+  const watching = me === null;
+  const teamName = (eq: Team) => (watching ? `pareja ${eq + 1}` : eq === myTeam ? 'nosotros' : 'ellos');
+  const recordScore = (scoreEntry: ScoreEntry) => {
+    sendAction({ kind: 'recordScore', scoreEntry: scoreEntry });
+    setCorrecting(false);
   };
 
-  const sello = selloActual(v);
-  const eventos = m.eventos
-    .map((e) => textoEvento(e, v))
+  const stamp = currentStamp(v);
+  const events = m.events
+    .map((e) => eventText(e, v))
     .filter((t): t is string => t !== null)
     .slice(-3);
 
   return (
-    <main className="mesa">
-      <header className="marcador" aria-label="Puntaje">
-        <div className="tanteador">
-          <span>{miro ? 'Pareja 1' : 'Nosotros'}</span>
-          <strong>{v.puntos[miEquipo]}</strong>
-          <Palitos puntos={v.puntos[miEquipo]} total={v.config.puntosParaGanar} />
-          <small className="malas-buenas">{malasBuenas(v.puntos[miEquipo], v.config.puntosParaGanar)}</small>
+    <main className="table">
+      <header className="scoreboard" aria-label="Puntaje">
+        <div className="team-score">
+          <span>{watching ? 'Pareja 1' : 'Nosotros'}</span>
+          <strong>{v.points[myTeam]}</strong>
+          <TallyMarks points={v.points[myTeam]} total={v.config.pointsToWin} />
+          <small className="score-label">{scoreLabel(v.points[myTeam], v.config.pointsToWin)}</small>
         </div>
-        <div className="a-cuanto">{textoPartida(v.config.puntosParaGanar)}</div>
-        <div className="tanteador">
-          <span>{miro ? 'Pareja 2' : 'Ellos'}</span>
-          <strong>{v.puntos[(1 - miEquipo) as Equipo]}</strong>
-          <Palitos puntos={v.puntos[(1 - miEquipo) as Equipo]} total={v.config.puntosParaGanar} />
-          <small className="malas-buenas">{malasBuenas(v.puntos[(1 - miEquipo) as Equipo], v.config.puntosParaGanar)}</small>
+        <div className="game-length">{gameLengthText(v.config.pointsToWin)}</div>
+        <div className="team-score">
+          <span>{watching ? 'Pareja 2' : 'Ellos'}</span>
+          <strong>{v.points[(1 - myTeam) as Team]}</strong>
+          <TallyMarks points={v.points[(1 - myTeam) as Team]} total={v.config.pointsToWin} />
+          <small className="score-label">{scoreLabel(v.points[(1 - myTeam) as Team], v.config.pointsToWin)}</small>
         </div>
       </header>
 
-      {miro && <p className="nota aviso-mirando">Estás mirando la partida.</p>}
-      {v.pica && <AvisoPica v={v} />}
-      <MesaRedonda
-        sillas={v.jugadores.map((j, i) => ({
-          nombre: j.nombre,
-          equipo: j.equipo,
-          conectado: info.asientos[asientoDe(i)]?.conectado,
-          cartas: i === yo ? undefined : j.cartasEnMano,
+      {watching && <p className="note watching-notice">Estás mirando la partida.</p>}
+      {v.pica && <PicaNotice v={v} />}
+      <RoundTable
+        seats={v.players.map((j, i) => ({
+          name: j.name,
+          team: j.team,
+          connected: info.seats[seatOf(i)]?.connected,
+          cards: i === me ? undefined : j.cardsInHand,
         }))}
-        abajo={yo ?? 0}
-        yo={yo}
-        turno={m.fin || m.aAnotar ? null : m.turno}
+        bottom={me ?? 0}
+        me={me}
+        turn={m.end || m.toScore ? null : m.turn}
         lead={m.lead}
-        reparte={m.reparte}
+        dealer={m.dealer}
       />
 
-      <section className={`pano ${soloMano ? 'pano-compacto' : ''}`} aria-label="Mesa">
-        {!soloMano && (
-        <div className={`bazas ${v.jugadores.length > 2 ? 'bazas-muchas' : ''}`}>
+      <section className={`felt ${handOnly ? 'felt-compact' : ''}`} aria-label="Mesa">
+        {!handOnly && (
+        <div className={`tricks ${v.players.length > 2 ? 'tricks-many' : ''}`}>
           {[0, 1, 2].map((i) => (
-            <ColumnaBaza key={i} numero={i + 1} baza={m.bazas[i]} v={v} miEquipo={miEquipo} />
+            <TrickColumn key={i} number={i + 1} trick={m.tricks[i]} v={v} myTeam={myTeam} />
           ))}
         </div>
         )}
-        {soloMano && !sello && <p className="nota pano-aviso">La mesa está en la pantalla compartida.</p>}
-        {sello && (
-          <div className={`sello sello-${sello.tipo}`} role="status" key={sello.clave}>
-            <span className="sello-quien">{sello.quien}</span>
-            <span className="sello-texto">{sello.texto}</span>
+        {handOnly && !stamp && <p className="note felt-notice">La mesa está en la pantalla compartida.</p>}
+        {stamp && (
+          <div className={`stamp stamp-${stamp.kind}`} role="status" key={stamp.key}>
+            <span className="stamp-who">{stamp.who}</span>
+            <span className="stamp-text">{stamp.text}</span>
           </div>
         )}
       </section>
 
-      {info.hayPantalla && (
-        <button className="boton-texto boton-ver-mesa" onClick={() => setVerMesa(!verMesa)}>
-          {verMesa ? 'Mostrar solo mi mano' : 'Ver la mesa acá también'}
+      {info.hasScreen && (
+        <button className="button-link button-show-table" onClick={() => setShowTable(!showTable)}>
+          {showTable ? 'Mostrar solo mi mano' : 'Ver la mesa acá también'}
         </button>
       )}
 
-      <p className="estado" role="status">
-        {textoEstado(v, yo)}
+      <p className="status" role="status">
+        {statusText(v, me)}
       </p>
-      {eventos.length > 0 && (
-        <ul className="eventos" aria-label="Últimas jugadas">
-          {eventos.map((t, i) => (
-            <li key={`${m.numero}-${m.eventos.length}-${i}`}>{t}</li>
+      {events.length > 0 && (
+        <ul className="events" aria-label="Últimas jugadas">
+          {events.map((t, i) => (
+            <li key={`${m.number}-${m.events.length}-${i}`}>{t}</li>
           ))}
         </ul>
       )}
 
-      <section className="mi-mano" aria-label="Tus cartas">
-        {v.miMano.map((c) => (
-          <Carta
-            key={`${c.numero}-${c.palo}`}
-            carta={c}
-            onClick={() => enviar({ tipo: 'jugarCarta', carta: c })}
-            deshabilitada={!a.jugarCarta}
+      <section className="my-hand" aria-label="Tus cartas">
+        {v.myCards.map((c) => (
+          <Card
+            key={`${c.number}-${c.suit}`}
+            card={c}
+            onClick={() => sendAction({ kind: 'playCard', card: c })}
+            disabled={!a.playCard}
           />
         ))}
       </section>
 
-      <nav className="acciones" aria-label="Acciones">
-        {a.flor.map((canto) => (
-          <button key={canto} className="boton boton-canto" onClick={() => enviar({ tipo: 'cantarFlor', canto })}>
-            {NOMBRE_FLOR[canto]}
+      <nav className="actions" aria-label="Acciones">
+        {a.flor.map((call) => (
+          <button key={call} className="button button-call" onClick={() => sendAction({ kind: 'callFlor', call: call })}>
+            {FLOR_NAME[call]}
           </button>
         ))}
-        {a.responder && (
+        {a.respond && (
           <>
-            {a.quiero && (
-              <button className="boton boton-principal" onClick={() => enviar({ tipo: 'responder', quiero: true })}>
+            {a.accept && (
+              <button className="button button-primary" onClick={() => sendAction({ kind: 'respond', accept: true })}>
                 Quiero
               </button>
             )}
-            <button className="boton" onClick={() => enviar({ tipo: 'responder', quiero: false })}>
-              {m.flor.pendiente ? 'Con flor me achico' : 'No quiero'}
+            <button className="button" onClick={() => sendAction({ kind: 'respond', accept: false })}>
+              {m.flor.pending ? 'Con flor me achico' : 'No quiero'}
             </button>
           </>
         )}
         {a.truco && (
-          <button className="boton boton-canto" onClick={() => enviar({ tipo: 'cantarTruco' })}>
-            {NOMBRE_TRUCO[a.truco]}
+          <button className="button button-call" onClick={() => sendAction({ kind: 'callTruco' })}>
+            {TRUCO_NAME[a.truco]}
           </button>
         )}
-        {a.envido.map((canto) => (
-          <button key={canto} className="boton boton-envido" onClick={() => enviar({ tipo: 'cantarEnvido', canto })}>
-            {NOMBRE_ENVIDO[canto]}
+        {a.envido.map((call) => (
+          <button key={call} className="button button-envido" onClick={() => sendAction({ kind: 'callEnvido', call: call })}>
+            {ENVIDO_NAME[call]}
           </button>
         ))}
-        {aVivaVoz && confirmar && (
+        {byVoice && confirming && (
           <>
             <button
-              className="boton boton-principal"
+              className="button button-primary"
               onClick={() => {
-                enviar({ tipo: confirmar === 'mazo' ? 'irseAlMazo' : 'cerrarMano' });
-                setConfirmar(null);
+                sendAction({ kind: confirming === 'fold' ? 'fold' : 'closeHand' });
+                setConfirming(null);
               }}
             >
-              {confirmar === 'mazo' ? 'Sí, me voy al mazo' : 'Sí, terminó'}
+              {confirming === 'fold' ? 'Sí, me voy al mazo' : 'Sí, terminó'}
             </button>
-            <button className="boton" onClick={() => setConfirmar(null)}>
+            <button className="button" onClick={() => setConfirming(null)}>
               Seguir jugando
             </button>
           </>
         )}
-        {aVivaVoz && !confirmar && a.irseAlMazo && (
-          <button className="boton" onClick={() => setConfirmar('mazo')}>
+        {byVoice && !confirming && a.fold && (
+          <button className="button" onClick={() => setConfirming('fold')}>
             Me voy al mazo
           </button>
         )}
-        {aVivaVoz && !confirmar && a.cerrarMano && (
-          <button className="boton" onClick={() => setConfirmar('cierre')}>
+        {byVoice && !confirming && a.closeHand && (
+          <button className="button" onClick={() => setConfirming('close')}>
             No quiero / terminó la mano
           </button>
         )}
-        {!aVivaVoz && a.irseAlMazo && (
-          <button className="boton boton-tenue" onClick={() => enviar({ tipo: 'irseAlMazo' })}>
+        {!byVoice && a.fold && (
+          <button className="button button-subtle" onClick={() => sendAction({ kind: 'fold' })}>
             Me voy al mazo
           </button>
         )}
       </nav>
 
-      {a.anotar && (!m.fin || corrigiendo) && (
-        <div className="cartel-fin">
-          <Anotador v={v} miEquipo={miEquipo} anotar={anotar} cancelar={m.fin ? () => setCorrigiendo(false) : undefined} />
+      {a.recordScore && (!m.end || correcting) && (
+        <div className="end-dialog">
+          <ScoreSheet v={v} myTeam={myTeam} recordScore={recordScore} cancel={m.end ? () => setCorrecting(false) : undefined} />
         </div>
       )}
-      {v.mano.aAnotar && !m.fin && !a.anotar && <p className="estado">Anotando los puntos…</p>}
+      {v.hand.toScore && !m.end && !a.recordScore && <p className="status">Anotando los puntos…</p>}
 
-      {m.fin && v.ganador === null && !corrigiendo && (
-        <div className="cartel-fin" role="dialog" aria-label="Fin de la mano">
+      {m.end && v.winner === null && !correcting && (
+        <div className="end-dialog" role="dialog" aria-label="Fin de la mano">
           <div className="panel">
-            <p className="cartel-titulo">
-              {m.fin.motivo === 'anotado' ? textoAnotacion(v, nombreEquipo) : textoFinMano(v, miEquipo)}
+            <p className="dialog-title">
+              {m.end.reason === 'scored' ? scoreEntryText(v, teamName) : handEndText(v, myTeam)}
             </p>
-            {textoEnvido(v, miEquipo) && <p>{textoEnvido(v, miEquipo)}</p>}
-            {textoFlor(v, miEquipo) && <p>{textoFlor(v, miEquipo)}</p>}
-            {v.pica && !v.pica.terminado && <p className="nota">Esperando que terminen los otros duelos.</p>}
-            {v.pica?.terminado && (
+            {envidoText(v, myTeam) && <p>{envidoText(v, myTeam)}</p>}
+            {florText(v, myTeam) && <p>{florText(v, myTeam)}</p>}
+            {v.pica && !v.pica.finished && <p className="note">Esperando que terminen los otros duelos.</p>}
+            {v.pica?.finished && (
               <p>
-                Pica-pica: nosotros {v.pica.puntosMano[miEquipo]}, ellos {v.pica.puntosMano[(1 - miEquipo) as Equipo]}
+                Pica-pica: nosotros {v.pica.handPoints[myTeam]}, ellos {v.pica.handPoints[(1 - myTeam) as Team]}
               </p>
             )}
-            {a.anotar && (
-              <button className="boton-texto" onClick={() => setCorrigiendo(true)}>
+            {a.recordScore && (
+              <button className="button-link" onClick={() => setCorrecting(true)}>
                 Corregir lo anotado
               </button>
             )}
-            {a.siguienteMano && (
-              <button className="boton boton-principal" onClick={() => enviar({ tipo: 'siguienteMano' })}>
+            {a.nextHand && (
+              <button className="button button-primary" onClick={() => sendAction({ kind: 'nextHand' })}>
                 Siguiente mano
               </button>
             )}
@@ -212,32 +212,32 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
         </div>
       )}
 
-      {v.ganador !== null && !corrigiendo && (
-        <div className="cartel-fin" role="dialog" aria-label="Fin de la partida">
+      {v.winner !== null && !correcting && (
+        <div className="end-dialog" role="dialog" aria-label="Fin de la partida">
           <div className="panel">
-            <p className="titulo-cartel cartel-ganador">{v.ganador === miEquipo ? '¡Ganamos!' : 'Ganaron ellos'}</p>
+            <p className="poster-title winner-title">{v.winner === myTeam ? '¡Ganamos!' : 'Ganaron ellos'}</p>
             <p>
-              {v.puntos[miEquipo]} a {v.puntos[(1 - miEquipo) as Equipo]}
+              {v.points[myTeam]} a {v.points[(1 - myTeam) as Team]}
             </p>
-            {textoEnvido(v, miEquipo) && <p>{textoEnvido(v, miEquipo)}</p>}
-            {textoFlor(v, miEquipo) && <p>{textoFlor(v, miEquipo)}</p>}
-            {aVivaVoz && textoAnotacion(v, nombreEquipo) && <p>{textoAnotacion(v, nombreEquipo)}</p>}
-            {a.anotar && (
-              <button className="boton-texto" onClick={() => setCorrigiendo(true)}>
+            {envidoText(v, myTeam) && <p>{envidoText(v, myTeam)}</p>}
+            {florText(v, myTeam) && <p>{florText(v, myTeam)}</p>}
+            {byVoice && scoreEntryText(v, teamName) && <p>{scoreEntryText(v, teamName)}</p>}
+            {a.recordScore && (
+              <button className="button-link" onClick={() => setCorrecting(true)}>
                 Corregir lo anotado
               </button>
             )}
-            {info.soyAnfitrion ? (
+            {info.isHost ? (
               <>
-                <button className="boton boton-principal" onClick={() => room.send('empezar')}>
+                <button className="button button-primary" onClick={() => room.send('start')}>
                   Jugar otra
                 </button>
-                <button className="boton" onClick={() => room.send('volverASala')}>
+                <button className="button" onClick={() => room.send('backToLobby')}>
                   Volver a la sala (cambiar lugares)
                 </button>
               </>
             ) : (
-              <p className="nota">Quien creó la mesa puede empezar otra.</p>
+              <p className="note">Quien creó la mesa puede empezar otra.</p>
             )}
           </div>
         </div>
@@ -246,90 +246,90 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
   );
 }
 
-export function ColumnaBaza({ numero, baza, v, miEquipo }: { numero: number; baza?: Baza; v: Vista; miEquipo: Equipo }) {
-  const resultado =
-    baza?.resultado == null
+export function TrickColumn({ number: number, trick: trick, v, myTeam: myTeam }: { number: number; trick?: Trick; v: View; myTeam: Team }) {
+  const result =
+    trick?.result == null
       ? ''
-      : baza.resultado === 'parda'
+      : trick.result === 'parda'
         ? 'Parda'
-        : baza.resultado === miEquipo
+        : trick.result === myTeam
           ? 'Nuestra'
           : 'De ellos';
   return (
-    <div className="baza">
-      <span className="baza-numero">{numero}ª</span>
-      <div className="baza-cartas">
-        {baza?.jugadas.map((j) => (
-          <figure key={j.jugador} className="jugada">
-            <Carta carta={j.carta} chica />
-            <figcaption>{v.jugadores[j.jugador]?.nombre}</figcaption>
+    <div className="trick">
+      <span className="trick-number">{number}ª</span>
+      <div className="trick-cards">
+        {trick?.plays.map((j) => (
+          <figure key={j.player} className="play">
+            <Card card={j.card} small />
+            <figcaption>{v.players[j.player]?.name}</figcaption>
           </figure>
         ))}
       </div>
-      {resultado && <span className={`baza-resultado ${resultado === 'Nuestra' ? 'baza-nuestra' : ''}`}>{resultado}</span>}
+      {result && <span className={`trick-result ${result === 'Nuestra' ? 'trick-ours' : ''}`}>{result}</span>}
     </div>
   );
 }
 
-export function selloActual(v: Vista): { tipo: string; texto: string; quien: string; clave: string } | null {
-  const m = v.mano;
-  const nombre = (j: number) => v.jugadores[j]?.nombre ?? '';
-  if (m.flor.pendiente) {
-    const ultimo = m.flor.cadena[m.flor.cadena.length - 1]!;
+export function currentStamp(v: View): { kind: string; text: string; who: string; key: string } | null {
+  const m = v.hand;
+  const name = (j: number) => v.players[j]?.name ?? '';
+  if (m.flor.pending) {
+    const last = m.flor.chain[m.flor.chain.length - 1]!;
     return {
-      tipo: 'envido',
-      texto: `¡${NOMBRE_FLOR[ultimo]}!`,
-      quien: nombre(m.flor.pendiente.jugador),
-      clave: `f${m.flor.cadena.length}`,
+      kind: 'envido',
+      text: `¡${FLOR_NAME[last]}!`,
+      who: name(m.flor.pending.player),
+      key: `f${m.flor.chain.length}`,
     };
   }
-  if (m.envido.pendiente) {
-    const ultimo = m.envido.cadena[m.envido.cadena.length - 1]!;
+  if (m.envido.pending) {
+    const last = m.envido.chain[m.envido.chain.length - 1]!;
     return {
-      tipo: 'envido',
-      texto: `¡${NOMBRE_ENVIDO[ultimo]}!`,
-      quien: nombre(m.envido.pendiente.jugador),
-      clave: `e${m.envido.cadena.length}`,
+      kind: 'envido',
+      text: `¡${ENVIDO_NAME[last]}!`,
+      who: name(m.envido.pending.player),
+      key: `e${m.envido.chain.length}`,
     };
   }
-  if (m.truco.pendiente) {
+  if (m.truco.pending) {
     return {
-      tipo: 'truco',
-      texto: CANTO_TRUCO[m.truco.pendiente.nivel],
-      quien: nombre(m.truco.pendiente.jugador),
-      clave: `t${m.truco.pendiente.nivel}`,
+      kind: 'truco',
+      text: TRUCO_SHOUT[m.truco.pending.level],
+      who: name(m.truco.pending.player),
+      key: `t${m.truco.pending.level}`,
     };
   }
   return null;
 }
 
-function textoEstado(v: Vista, yo: number | null): string {
-  const m = v.mano;
-  if (v.ganador !== null || m.fin) return '';
-  if (m.truco.pendiente || m.envido.pendiente || m.flor.pendiente) {
-    return v.acciones.responder ? 'Te cantaron: ¿querés?' : 'Esperando la respuesta';
+function statusText(v: View, me: number | null): string {
+  const m = v.hand;
+  if (v.winner !== null || m.end) return '';
+  if (m.truco.pending || m.envido.pending || m.flor.pending) {
+    return v.actions.respond ? 'Te cantaron: ¿querés?' : 'Esperando la respuesta';
   }
-  if (m.turno === yo) return 'Te toca';
-  return `Juega ${v.jugadores[m.turno]?.nombre}`;
+  if (m.turn === me) return 'Te toca';
+  return `Juega ${v.players[m.turn]?.name}`;
 }
 
 /** Mano de pica-pica: contra quién juego y cómo van los otros duelos. */
-function AvisoPica({ v }: { v: Vista }) {
+function PicaNotice({ v }: { v: View }) {
   const pica = v.pica!;
-  const rival = v.jugadores[1 - (v.yo ?? 0)]?.nombre;
+  const rival = v.players[1 - (v.me ?? 0)]?.name;
   return (
-    <section className="aviso-pica" aria-label="Pica-pica">
-      <p className="aviso-pica-titulo">
-        Pica-pica{v.yo !== null ? `: vos contra ${rival}` : ''}
+    <section className="pica-notice" aria-label="Pica-pica">
+      <p className="pica-notice-title">
+        Pica-pica{v.me !== null ? `: vos contra ${rival}` : ''}
       </p>
-      <ul className="aviso-pica-duelos">
-        {pica.duelos.map((d) => {
-          const dv = d.vista;
-          const nombres = dv.jugadores.map((j) => j.nombre).join(' – ');
-          const estado = dv.mano.fin ? 'terminó' : dv.mano.aAnotar ? 'anotando' : `${dv.mano.bazas.length}ª baza`;
+      <ul className="pica-notice-duels">
+        {pica.duels.map((d) => {
+          const dv = d.view;
+          const names = dv.players.map((j) => j.name).join(' – ');
+          const status = dv.hand.end ? 'terminó' : dv.hand.toScore ? 'anotando' : `${dv.hand.tricks.length}ª baza`;
           return (
-            <li key={d.asientos.join('-')} className={d.asientos.join() === pica.asientos.join() ? 'aviso-pica-mio' : ''}>
-              {nombres} <small>{estado}</small>
+            <li key={d.seats.join('-')} className={d.seats.join() === pica.seats.join() ? 'pica-notice-mine' : ''}>
+              {names} <small>{status}</small>
             </li>
           );
         })}

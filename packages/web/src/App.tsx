@@ -1,85 +1,85 @@
 import type { Room } from '@colyseus/sdk';
-import type { InfoMesa } from '@truco/engine';
+import type { TableInfo } from '@truco/engine';
 import { useEffect, useRef, useState } from 'react';
-import { mensajeDeError, olvidar, reconectar, unirseComoPantalla } from './conexion.ts';
-import { Espera } from './Espera.tsx';
-import { Inicio } from './Inicio.tsx';
-import { Mesa } from './Mesa.tsx';
-import { Tablero } from './Tablero.tsx';
+import { errorMessage, forget, reconnectSaved, joinAsScreenDevice } from './conexion.ts';
+import { Lobby } from './Espera.tsx';
+import { Home } from './Inicio.tsx';
+import { Table } from './Mesa.tsx';
+import { Board } from './Tablero.tsx';
 
-const parametros = new URLSearchParams(location.search);
-const codigoDelLink = parametros.get('mesa')?.toUpperCase() ?? '';
-const pantallaDelLink = parametros.get('pantalla') === '1';
+const params = new URLSearchParams(location.search);
+const linkCode = params.get('table')?.toUpperCase() ?? '';
+const linkScreen = params.get('screen') === '1';
 
 export function App() {
   const [room, setRoom] = useState<Room | null>(null);
-  const [info, setInfo] = useState<InfoMesa | null>(null);
-  const [aviso, setAviso] = useState('');
-  const [conectado, setConectado] = useState(true);
-  const [cargando, setCargando] = useState(true);
-  const temporizador = useRef<number>(undefined);
+  const [info, setInfo] = useState<TableInfo | null>(null);
+  const [notice, setNotice] = useState('');
+  const [connected, setConnected] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const timer = useRef<number>(undefined);
 
   // Al cargar: volver a la mesa si esta pestaña ya estaba en una.
-  const yaIntentado = useRef(false);
+  const attempted = useRef(false);
   useEffect(() => {
-    if (yaIntentado.current) return; // StrictMode corre los efectos dos veces en desarrollo
-    yaIntentado.current = true;
+    if (attempted.current) return; // StrictMode corre los efectos dos veces en desarrollo
+    attempted.current = true;
     (async () => {
-      let r = await reconectar();
+      let r = await reconnectSaved();
       // Link de pantalla compartida: entra directo, sin pedir nombre.
-      if (!r && pantallaDelLink && codigoDelLink) {
-        r = await unirseComoPantalla(codigoDelLink).catch((e) => {
-          mostrarAviso(mensajeDeError(e));
+      if (!r && linkScreen && linkCode) {
+        r = await joinAsScreenDevice(linkCode).catch((e) => {
+          showNotice(errorMessage(e));
           return null;
         });
       }
-      if (r) conectar(r);
-      setCargando(false);
+      if (r) connectRoom(r);
+      setLoading(false);
     })();
   }, []);
 
-  function mostrarAviso(texto: string) {
-    setAviso(texto);
-    clearTimeout(temporizador.current);
-    temporizador.current = window.setTimeout(() => setAviso(''), 3500);
+  function showNotice(text: string) {
+    setNotice(text);
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setNotice(''), 3500);
   }
 
-  function conectar(r: Room) {
+  function connectRoom(r: Room) {
     setRoom(r);
-    r.onMessage('mesa', (m: InfoMesa) => setInfo(m));
-    r.onMessage('error', (m: string) => mostrarAviso(m));
-    r.onDrop(() => setConectado(false));
-    r.onReconnect(() => setConectado(true));
+    r.onMessage('table', (m: TableInfo) => setInfo(m));
+    r.onMessage('error', (m: string) => showNotice(m));
+    r.onDrop(() => setConnected(false));
+    r.onReconnect(() => setConnected(true));
     r.onLeave(() => {
       setRoom(null);
       setInfo(null);
-      olvidar();
+      forget();
     });
-    const esPantalla = new URLSearchParams(location.search).get('pantalla') === '1';
-    history.replaceState(null, '', `?mesa=${r.roomId}${esPantalla ? '&pantalla=1' : ''}`);
+    const isScreen = new URLSearchParams(location.search).get('screen') === '1';
+    history.replaceState(null, '', `?table=${r.roomId}${isScreen ? '&screen=1' : ''}`);
   }
 
-  function salir() {
+  function leave() {
     room?.leave();
-    olvidar();
+    forget();
     history.replaceState(null, '', location.pathname);
   }
 
-  let pantalla;
-  if (cargando) pantalla = <main className="cargando">Cargando…</main>;
-  else if (!room) pantalla = <Inicio codigoInicial={codigoDelLink} alEntrar={conectar} />;
-  else if (!info) pantalla = <main className="cargando">Sentándote en la mesa…</main>;
-  else if (info.soyPantalla) pantalla = <Tablero info={info} />;
-  else if (!info.vista) pantalla = <Espera info={info} room={room} salir={salir} />;
-  else pantalla = <Mesa info={info} room={room} />;
+  let screen;
+  if (loading) screen = <main className="loading">Cargando…</main>;
+  else if (!room) screen = <Home initialCode={linkCode} onEnter={connectRoom} />;
+  else if (!info) screen = <main className="loading">Sentándote en la mesa…</main>;
+  else if (info.isScreen) screen = <Board info={info} />;
+  else if (!info.view) screen = <Lobby info={info} room={room} leave={leave} />;
+  else screen = <Table info={info} room={room} />;
 
   return (
     <>
-      {pantalla}
-      {!conectado && <div className="banda-aviso">Sin conexión. Reconectando…</div>}
-      {aviso && (
-        <div className="banda-aviso banda-error" role="alert">
-          {aviso}
+      {screen}
+      {!connected && <div className="banner">Sin conexión. Reconectando…</div>}
+      {notice && (
+        <div className="banner banner-error" role="alert">
+          {notice}
         </div>
       )}
     </>

@@ -1,33 +1,33 @@
 // Baraja española de 40 cartas, jerarquía del truco y tanto del envido.
 
-export type Palo = 'espada' | 'basto' | 'oro' | 'copa';
-export type Numero = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 10 | 11 | 12;
+export type Suit = 'swords' | 'clubs' | 'coins' | 'cups';
+export type Rank = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 10 | 11 | 12;
 
-export interface Carta {
-  palo: Palo;
-  numero: Numero;
+export interface Card {
+  suit: Suit;
+  number: Rank;
 }
 
-export const PALOS: readonly Palo[] = ['espada', 'basto', 'oro', 'copa'];
-export const NUMEROS: readonly Numero[] = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
+export const SUITS: readonly Suit[] = ['swords', 'clubs', 'coins', 'cups'];
+export const RANKS: readonly Rank[] = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
 
 /** 40 cartas (sin 8 ni 9). Sin sotas, 36: se sacan los 10 porque valen poco. */
-export function crearMazo(sinSotas = false): Carta[] {
-  const numeros = sinSotas ? NUMEROS.filter((n) => n !== 10) : NUMEROS;
-  return PALOS.flatMap((palo) => numeros.map((numero) => ({ palo, numero })));
+export function createDeck(noSotas = false): Card[] {
+  const ranks = noSotas ? RANKS.filter((n) => n !== 10) : RANKS;
+  return SUITS.flatMap((suit) => ranks.map((number) => ({ suit: suit, number: number })));
 }
 
-export function mismaCarta(a: Carta, b: Carta): boolean {
-  return a.palo === b.palo && a.numero === b.numero;
+export function sameCard(a: Card, b: Card): boolean {
+  return a.suit === b.suit && a.number === b.number;
 }
 
 /** Valor de la carta para el truco: más alto gana. Cartas del mismo valor empatan. */
-export function valorTruco(c: Carta): number {
-  if (c.numero === 1 && c.palo === 'espada') return 14;
-  if (c.numero === 1 && c.palo === 'basto') return 13;
-  if (c.numero === 7 && c.palo === 'espada') return 12;
-  if (c.numero === 7 && c.palo === 'oro') return 11;
-  switch (c.numero) {
+export function trucoValue(c: Card): number {
+  if (c.number === 1 && c.suit === 'swords') return 14;
+  if (c.number === 1 && c.suit === 'clubs') return 13;
+  if (c.number === 7 && c.suit === 'swords') return 12;
+  if (c.number === 7 && c.suit === 'coins') return 11;
+  switch (c.number) {
     case 3: return 10;
     case 2: return 9;
     case 1: return 8; // anchos falsos: oro y copa
@@ -42,44 +42,44 @@ export function valorTruco(c: Carta): number {
 }
 
 /** Valor de la carta para el envido: figuras valen 0. */
-export function valorEnvido(c: Carta): number {
-  return c.numero >= 10 ? 0 : c.numero;
+export function envidoValue(c: Card): number {
+  return c.number >= 10 ? 0 : c.number;
 }
 
 /** Tanto de una mano de cartas (las 3 repartidas). */
-export function tanto(cartas: readonly Carta[]): number {
-  let mejor = 0;
-  for (const palo of PALOS) {
-    const valores = cartas
-      .filter((c) => c.palo === palo)
-      .map(valorEnvido)
+export function tanto(cards: readonly Card[]): number {
+  let best = 0;
+  for (const suit of SUITS) {
+    const values = cards
+      .filter((c) => c.suit === suit)
+      .map(envidoValue)
       .sort((a, b) => b - a);
-    if (valores.length >= 2) {
-      mejor = Math.max(mejor, 20 + valores[0]! + valores[1]!);
+    if (values.length >= 2) {
+      best = Math.max(best, 20 + values[0]! + values[1]!);
     }
   }
-  if (mejor > 0) return mejor;
-  return Math.max(0, ...cartas.map(valorEnvido));
+  if (best > 0) return best;
+  return Math.max(0, ...cards.map(envidoValue));
 }
 
 /** Flor: las tres cartas del mismo palo. */
-export function tieneFlor(cartas: readonly Carta[]): boolean {
-  return cartas.length === 3 && cartas.every((c) => c.palo === cartas[0]!.palo);
+export function hasFlor(cards: readonly Card[]): boolean {
+  return cards.length === 3 && cards.every((c) => c.suit === cards[0]!.suit);
 }
 
 /** Tanto de la flor: 20 más las tres cartas (figuras 0). null si no hay flor. */
-export function tantoFlor(cartas: readonly Carta[]): number | null {
-  return tieneFlor(cartas) ? 20 + cartas.reduce((s, c) => s + valorEnvido(c), 0) : null;
+export function florTanto(cards: readonly Card[]): number | null {
+  return hasFlor(cards) ? 20 + cards.reduce((s, c) => s + envidoValue(c), 0) : null;
 }
 
-const NOMBRE_NUMERO: Record<Numero, string> = {
+const RANK_NAME: Record<Rank, string> = {
   1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7',
   10: 'sota', 11: 'caballo', 12: 'rey',
 };
-const NOMBRE_PALO: Record<Palo, string> = {
-  espada: 'espadas', basto: 'bastos', oro: 'oros', copa: 'copas',
+const SUIT_NAME: Record<Suit, string> = {
+  swords: 'espadas', clubs: 'bastos', coins: 'oros', cups: 'copas',
 };
 
-export function nombreCarta(c: Carta): string {
-  return `${NOMBRE_NUMERO[c.numero]} de ${NOMBRE_PALO[c.palo]}`;
+export function cardName(c: Card): string {
+  return `${RANK_NAME[c.number]} de ${SUIT_NAME[c.suit]}`;
 }

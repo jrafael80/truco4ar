@@ -1,22 +1,22 @@
 /* Tokens de diseño. Ver docs/DISENO_VISUAL.md. Los componentes usan solo estas variables. */
 :root {
-  --pano: #1e5a43;
-  --pano-hondo: #143f2f;
-  --pano-claro: #2a6e53;
-  --naipe: #fbf8f1;
-  --tinta: #221c18;
-  --tinta-suave: #6b625a;
+  --felt: #1e5a43;
+  --felt-dark: #143f2f;
+  --felt-light: #2a6e53;
+  --card: #fbf8f1;
+  --ink: #221c18;
+  --ink-muted: #6b625a;
 
-  --copa: #c8312b;
-  --oro: #e2a91b;
-  --espada: #2b5da8;
-  --basto: #3f7d3a;
+  --cups: #c8312b;
+  --gold: #e2a91b;
+  --swords: #2b5da8;
+  --clubs: #3f7d3a;
 
-  --texto: var(--naipe);
-  --texto-suave: #b9d1c4;
+  --text: var(--card);
+  --text-muted: #b9d1c4;
 
-  --letra-cartel: 'Alfa Slab One', 'Rockwell', 'Georgia', serif;
-  --letra: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Alfa Slab One', 'Rockwell', 'Georgia', serif;
+  --font: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Escala tipográfica (razón ~1.25) */
   --t-0: 0.875rem;
@@ -26,15 +26,15 @@
   --t-4: 1.953rem;
   --t-5: 3.052rem;
 
-  --esp-1: 4px;
-  --esp-2: 8px;
-  --esp-3: 12px;
-  --esp-4: 16px;
-  --esp-5: 24px;
-  --esp-6: 32px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
 
-  --radio-carta: 10px;
-  --radio-boton: 14px;
-  --toque: 48px;
-  --sombra-carta: 0 2px 0 rgba(0, 0, 0, 0.25), 0 6px 14px rgba(0, 0, 0, 0.3);
+  --radius-card: 10px;
+  --radius-button: 14px;
+  --touch: 48px;
+  --shadow-card: 0 2px 0 rgba(0, 0, 0, 0.25), 0 6px 14px rgba(0, 0, 0, 0.3);
 }

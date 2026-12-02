@@ -1,128 +1,128 @@
-import type { CantoEnvido, CantoFlor, Carta, Evento, MotivoFin, Vista } from '@truco/engine';
-import { nombreCarta } from '@truco/engine';
+import type { EnvidoCall, FlorCall, Card, GameEvent, EndReason, View } from '@truco/engine';
+import { cardName } from '@truco/engine';
 
 /** "el 4 de espadas", "la sota de copas". */
-function conArticulo(c: Carta): string {
-  return `${c.numero === 10 ? 'la' : 'el'} ${nombreCarta(c)}`;
+function withArticle(c: Card): string {
+  return `${c.number === 10 ? 'la' : 'el'} ${cardName(c)}`;
 }
 
 /** "15 y 15": la partida siempre va en malas y buenas. */
-export function textoPartida(total: number): string {
+export function gameLengthText(total: number): string {
   return `${total / 2} y ${total / 2}`;
 }
 
 /** "7 malas", "3 buenas". */
-export function malasBuenas(puntos: number, total: number): string {
-  const mitad = total / 2;
-  if (puntos === 0) return 'sin puntos';
-  if (puntos <= mitad) return `${puntos} ${puntos === 1 ? 'mala' : 'malas'}`;
-  const b = Math.min(puntos, total) - mitad;
+export function scoreLabel(points: number, total: number): string {
+  const half = total / 2;
+  if (points === 0) return 'sin puntos';
+  if (points <= half) return `${points} ${points === 1 ? 'mala' : 'malas'}`;
+  const b = Math.min(points, total) - half;
   return `${b} ${b === 1 ? 'buena' : 'buenas'}`;
 }
 
-export const NOMBRE_TRUCO = { 1: 'Truco', 2: 'Retruco', 3: 'Vale cuatro' } as const;
-export const CANTO_TRUCO = { 1: '¡Truco!', 2: '¡Quiero retruco!', 3: '¡Quiero vale cuatro!' } as const;
+export const TRUCO_NAME = { 1: 'Truco', 2: 'Retruco', 3: 'Vale cuatro' } as const;
+export const TRUCO_SHOUT = { 1: '¡Truco!', 2: '¡Quiero retruco!', 3: '¡Quiero vale cuatro!' } as const;
 
-export const NOMBRE_ENVIDO: Record<CantoEnvido, string> = {
+export const ENVIDO_NAME: Record<EnvidoCall, string> = {
   envido: 'Envido',
   realEnvido: 'Real envido',
   faltaEnvido: 'Falta envido',
 };
 
-export const NOMBRE_FLOR: Record<CantoFlor, string> = {
+export const FLOR_NAME: Record<FlorCall, string> = {
   flor: 'Flor',
   contraflor: 'Contraflor',
   contraflorAlResto: 'Contraflor al resto',
 };
 
-const MOTIVO: Record<MotivoFin, string> = {
-  bazas: 'por las bazas',
-  noQuiero: 'porque no se quiso',
-  mazo: 'porque se fueron al mazo',
-  finPartida: 'y con eso termina la partida',
-  anotado: '',
+const REASON: Record<EndReason, string> = {
+  tricks: 'por las bazas',
+  declined: 'porque no se quiso',
+  fold: 'porque se fueron al mazo',
+  gameOver: 'y con eso termina la partida',
+  scored: '',
   picaPica: 'en el pica-pica',
 };
 
-export function textoEvento(e: Evento, v: Vista): string | null {
-  const n = (j: number) => v.jugadores[j]?.nombre ?? '?';
-  switch (e.tipo) {
-    case 'carta':
-      return `${n(e.jugador)} tiró ${conArticulo(e.carta)}`;
+export function eventText(e: GameEvent, v: View): string | null {
+  const n = (j: number) => v.players[j]?.name ?? '?';
+  switch (e.kind) {
+    case 'card':
+      return `${n(e.player)} tiró ${withArticle(e.card)}`;
     case 'truco':
-      return `${n(e.jugador)}: ${CANTO_TRUCO[e.nivel]}`;
+      return `${n(e.player)}: ${TRUCO_SHOUT[e.level]}`;
     case 'envido':
-      return `${n(e.jugador)}: ¡${NOMBRE_ENVIDO[e.canto]}!`;
+      return `${n(e.player)}: ¡${ENVIDO_NAME[e.call]}!`;
     case 'flor':
-      return `${n(e.jugador)}: ¡${NOMBRE_FLOR[e.canto]}!`;
-    case 'florResuelta':
+      return `${n(e.player)}: ¡${FLOR_NAME[e.call]}!`;
+    case 'florResolved':
       return null;
-    case 'respuesta':
-      if (e.a === 'flor' && !e.quiero) return `${n(e.jugador)}: Con flor me achico`;
-      return `${n(e.jugador)}: ${e.quiero ? '¡Quiero!' : 'No quiero'}`;
-    case 'mazo':
-      return `${n(e.jugador)} se fue al mazo`;
-    case 'envidoResuelto':
+    case 'response':
+      if (e.a === 'flor' && !e.accept) return `${n(e.player)}: Con flor me achico`;
+      return `${n(e.player)}: ${e.accept ? '¡Quiero!' : 'No quiero'}`;
+    case 'fold':
+      return `${n(e.player)} se fue al mazo`;
+    case 'envidoResolved':
       return null;
-    case 'baza':
+    case 'trick':
       return null;
-    case 'finMano':
+    case 'handEnd':
       return null;
-    case 'cierre':
-      return `${n(e.jugador)} dio por terminada la mano`;
-    case 'anotado':
-      return `${n(e.jugador)} anotó los puntos`;
+    case 'close':
+      return `${n(e.player)} dio por terminada la mano`;
+    case 'scored':
+      return `${n(e.player)} anotó los puntos`;
   }
 }
 
-export function textoFinMano(v: Vista, miEquipo: 0 | 1): string {
-  const fin = v.mano.fin;
-  if (!fin) return '';
-  const quien = fin.ganador === miEquipo ? 'Ganamos' : 'Ganaron ellos';
-  if (fin.motivo === 'finPartida') return `${quien} el envido ${MOTIVO.finPartida}`;
-  const puntos = fin.puntos === 1 ? '1 punto' : `${fin.puntos} puntos`;
-  return `${quien} la mano: ${puntos} ${MOTIVO[fin.motivo]}`;
+export function handEndText(v: View, myTeam: 0 | 1): string {
+  const end = v.hand.end;
+  if (!end) return '';
+  const who = end.winner === myTeam ? 'Ganamos' : 'Ganaron ellos';
+  if (end.reason === 'gameOver') return `${who} el envido ${REASON.gameOver}`;
+  const points = end.points === 1 ? '1 punto' : `${end.points} puntos`;
+  return `${who} la mano: ${points} ${REASON[end.reason]}`;
 }
 
-export function textoEnvido(v: Vista, miEquipo: 0 | 1): string | null {
-  const r = v.mano.envido.resultado;
+export function envidoText(v: View, myTeam: 0 | 1): string | null {
+  const r = v.hand.envido.result;
   if (!r) return null;
-  const quien = r.ganador === miEquipo ? 'Ganamos' : 'Ganaron ellos';
-  const puntos = r.puntos === 1 ? '1 punto' : `${r.puntos} puntos`;
-  if (!r.querido) return `Envido no querido: ${quien.toLowerCase()} ${puntos}`;
-  const tantos = r.tantos!.map((t, j) => `${v.jugadores[j]?.nombre} ${t}`).join(', ');
-  return `Envido: ${quien.toLowerCase()} ${puntos} (${tantos})`;
+  const who = r.winner === myTeam ? 'Ganamos' : 'Ganaron ellos';
+  const points = r.points === 1 ? '1 punto' : `${r.points} puntos`;
+  if (!r.accepted) return `Envido no querido: ${who.toLowerCase()} ${points}`;
+  const tantos = r.tantos!.map((t, j) => `${v.players[j]?.name} ${t}`).join(', ');
+  return `Envido: ${who.toLowerCase()} ${points} (${tantos})`;
 }
 
-export function textoFlor(v: Vista, miEquipo: 0 | 1): string | null {
-  const r = v.mano.flor?.resultado;
+export function florText(v: View, myTeam: 0 | 1): string | null {
+  const r = v.hand.flor?.result;
   if (!r) return null;
-  const quien = r.ganador === miEquipo ? 'ganamos' : 'ganaron ellos';
-  if (!r.querido) return `Flor: ${quien} ${r.puntos} puntos`;
+  const who = r.winner === myTeam ? 'ganamos' : 'ganaron ellos';
+  if (!r.accepted) return `Flor: ${who} ${r.points} puntos`;
   const tantos = r.tantos!
-    .map((t, j) => (t === null ? null : `${v.jugadores[j]?.nombre} ${t}`))
+    .map((t, j) => (t === null ? null : `${v.players[j]?.name} ${t}`))
     .filter(Boolean)
     .join(', ');
-  return `Flor: ${quien} ${r.puntos} puntos (${tantos})`;
+  return `Flor: ${who} ${r.points} puntos (${tantos})`;
 }
 
 /** "Nosotros: mano 2, envido 2." (y lo del otro equipo, si sumó algo) */
-export function textoAnotacion(v: Vista, nombreEquipo: (eq: 0 | 1) => string): string | null {
-  const a = v.mano.anotacion;
+export function scoreEntryText(v: View, teamName: (eq: 0 | 1) => string): string | null {
+  const a = v.hand.scoreEntry;
   if (!a) return null;
-  const juegos = [
+  const rows = [
     ['mano', a.truco],
     ['envido', a.envido],
     ['flor', a.flor],
   ] as const;
   // El equipo que ganó la mano primero; el que no sumó nada no se nombra.
-  const primero = a.truco[0] > 0 ? 0 : 1;
-  return ([primero, (1 - primero) as 0 | 1] as const)
+  const firstTeam = a.truco[0] > 0 ? 0 : 1;
+  return ([firstTeam, (1 - firstTeam) as 0 | 1] as const)
     .map((eq) => {
-      const partes = juegos.filter(([, p]) => p[eq] > 0).map(([n, p]) => `${n} ${p[eq]}`);
-      if (partes.length === 0) return null;
-      const quien = nombreEquipo(eq);
-      return `${quien.charAt(0).toUpperCase()}${quien.slice(1)}: ${partes.join(', ')}.`;
+      const parts = rows.filter(([, p]) => p[eq] > 0).map(([n, p]) => `${n} ${p[eq]}`);
+      if (parts.length === 0) return null;
+      const who = teamName(eq);
+      return `${who.charAt(0).toUpperCase()}${who.slice(1)}: ${parts.join(', ')}.`;
     })
     .filter(Boolean)
     .join(' ');

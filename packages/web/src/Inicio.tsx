@@ -1,86 +1,86 @@
 import { useState } from 'react';
 import type { Room } from '@colyseus/sdk';
-import { crearMesa, mensajeDeError, nombreGuardado, unirse, unirseComoPantalla } from './conexion.ts';
-import { IconoPalo } from './Carta.tsx';
+import { createTable, errorMessage, savedName, joinTable, joinAsScreenDevice } from './conexion.ts';
+import { SuitIcon } from './Carta.tsx';
 
-export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alEntrar: (r: Room) => void }) {
-  const [nombre, setNombre] = useState(nombreGuardado());
-  const [codigo, setCodigo] = useState(codigoInicial);
-  const [modo, setModo] = useState<'unirse' | 'crear'>(codigoInicial ? 'unirse' : 'crear');
+export function Home({ initialCode: initialCode, onEnter: onEnter }: { initialCode: string; onEnter: (r: Room) => void }) {
+  const [name, setName] = useState(savedName());
+  const [code, setCode] = useState(initialCode);
+  const [mode, setMode] = useState<'join' | 'create'>(initialCode ? 'join' : 'create');
   const [error, setError] = useState('');
-  const [ocupado, setOcupado] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  async function comoPantalla() {
-    if (codigo.trim().length < 4) return setError('Poné el código de la mesa que querés mostrar');
+  async function joinAsScreen() {
+    if (code.trim().length < 4) return setError('Poné el código de la mesa que querés mostrar');
     setError('');
-    setOcupado(true);
+    setBusy(true);
     try {
-      history.replaceState(null, '', `?mesa=${codigo.trim().toUpperCase()}&pantalla=1`);
-      alEntrar(await unirseComoPantalla(codigo));
+      history.replaceState(null, '', `?table=${code.trim().toUpperCase()}&screen=1`);
+      onEnter(await joinAsScreenDevice(code));
     } catch (err) {
-      setError(mensajeDeError(err));
-      setOcupado(false);
+      setError(errorMessage(err));
+      setBusy(false);
     }
   }
 
-  async function entrar(e: React.FormEvent) {
+  async function enter(e: React.FormEvent) {
     e.preventDefault();
-    if (!nombre.trim()) return setError('Poné tu nombre para sentarte');
-    if (modo === 'unirse' && codigo.trim().length < 4) return setError('El código tiene 4 letras');
+    if (!name.trim()) return setError('Poné tu nombre para sentarte');
+    if (mode === 'join' && code.trim().length < 4) return setError('El código tiene 4 letras');
     setError('');
-    setOcupado(true);
+    setBusy(true);
     try {
-      const room = modo === 'crear' ? await crearMesa(nombre.trim()) : await unirse(codigo, nombre.trim());
-      alEntrar(room);
+      const room = mode === 'create' ? await createTable(name.trim()) : await joinTable(code, name.trim());
+      onEnter(room);
     } catch (err) {
-      setError(mensajeDeError(err));
-      setOcupado(false);
+      setError(errorMessage(err));
+      setBusy(false);
     }
   }
 
   return (
-    <main className="inicio">
-      <header className="inicio-cabeza">
-        <div className="inicio-palos">
-          <IconoPalo palo="espada" tam={34} />
-          <IconoPalo palo="basto" tam={34} />
-          <IconoPalo palo="oro" tam={34} />
-          <IconoPalo palo="copa" tam={34} />
+    <main className="home">
+      <header className="home-header">
+        <div className="home-suits">
+          <SuitIcon suit="swords" size={34} />
+          <SuitIcon suit="clubs" size={34} />
+          <SuitIcon suit="coins" size={34} />
+          <SuitIcon suit="cups" size={34} />
         </div>
-        <h1 className="titulo-cartel">Truco</h1>
-        <p className="inicio-bajada">Cada celular es tu mano. La mesa la arman entre todos.</p>
+        <h1 className="poster-title">Truco</h1>
+        <p className="home-tagline">Cada celular es tu mano. La mesa la arman entre todos.</p>
       </header>
 
-      <form className="panel" onSubmit={entrar}>
-        <label className="campo">
+      <form className="panel" onSubmit={enter}>
+        <label className="field">
           <span>Tu nombre</span>
           <input
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
             maxLength={20}
             autoComplete="nickname"
             placeholder="Como te dicen en la mesa"
           />
         </label>
 
-        <div className="pestanas" role="tablist">
-          <button type="button" role="tab" aria-selected={modo === 'crear'} onClick={() => setModo('crear')}>
+        <div className="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={mode === 'create'} onClick={() => setMode('create')}>
             Crear mesa
           </button>
-          <button type="button" role="tab" aria-selected={modo === 'unirse'} onClick={() => setModo('unirse')}>
+          <button type="button" role="tab" aria-selected={mode === 'join'} onClick={() => setMode('join')}>
             Tengo un código
           </button>
         </div>
 
-        {modo === 'crear' ? (
-          <p className="nota">Creás la mesa y la configuran entre todos en la sala, mientras se suma la gente.</p>
+        {mode === 'create' ? (
+          <p className="note">Creás la mesa y la configuran entre todos en la sala, mientras se suma la gente.</p>
         ) : (
-          <label className="campo">
+          <label className="field">
             <span>Código de la mesa</span>
             <input
-              className="input-codigo"
-              value={codigo}
-              onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+              className="code-input"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
               maxLength={4}
               autoCapitalize="characters"
               autoComplete="off"
@@ -89,13 +89,13 @@ export function Inicio({ codigoInicial, alEntrar }: { codigoInicial: string; alE
           </label>
         )}
 
-        {error && <p className="aviso-error" role="alert">{error}</p>}
+        {error && <p className="error-notice" role="alert">{error}</p>}
 
-        <button className="boton boton-principal" disabled={ocupado}>
-          {ocupado ? 'Entrando…' : modo === 'crear' ? 'Crear mesa' : 'Sentarme'}
+        <button className="button button-primary" disabled={busy}>
+          {busy ? 'Entrando…' : mode === 'create' ? 'Crear mesa' : 'Sentarme'}
         </button>
-        {modo === 'unirse' && (
-          <button type="button" className="boton-texto" onClick={comoPantalla} disabled={ocupado}>
+        {mode === 'join' && (
+          <button type="button" className="button-link" onClick={joinAsScreen} disabled={busy}>
             Usar este dispositivo como mesa (tele, tablet)
           </button>
         )}

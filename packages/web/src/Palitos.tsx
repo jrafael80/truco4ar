@@ -4,9 +4,9 @@
 //   a 12 y 12: grupos de 4, un cuadrado;
 //   a 9 y 9:   grupos de 3, un triángulo.
 
-type Trazo = [number, number, number, number];
+type Segment = [number, number, number, number];
 
-const CUADRADO: Trazo[] = [
+const SQUARE: Segment[] = [
   [2, 2, 2, 14], // izquierda
   [2, 2, 14, 2], // arriba
   [14, 2, 14, 14], // derecha
@@ -14,41 +14,41 @@ const CUADRADO: Trazo[] = [
   [2, 14, 14, 2], // diagonal
 ];
 
-const TRIANGULO: Trazo[] = [
+const TRIANGLE: Segment[] = [
   [2, 14, 8, 2],
   [8, 2, 14, 14],
   [2, 14, 14, 14],
 ];
 
-function trazosDelGrupo(tamGrupo: number): Trazo[] {
-  if (tamGrupo === 3) return TRIANGULO;
-  return CUADRADO.slice(0, tamGrupo);
+function groupSegments(groupSize: number): Segment[] {
+  if (groupSize === 3) return TRIANGLE;
+  return SQUARE.slice(0, groupSize);
 }
 
-function Grupo({ palitos, tamGrupo }: { palitos: number; tamGrupo: number }) {
-  const trazos = trazosDelGrupo(tamGrupo);
+function Group({ marks: marks, groupSize: groupSize }: { marks: number; groupSize: number }) {
+  const segments = groupSegments(groupSize);
   return (
-    <svg viewBox="0 0 16 16" className="palitos-grupo" aria-hidden>
-      {trazos.map(([x1, y1, x2, y2], i) => (
-        <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={i < palitos ? 'palito' : 'palito-vacio'} />
+    <svg viewBox="0 0 16 16" className="marks-group" aria-hidden>
+      {segments.map(([x1, y1, x2, y2], i) => (
+        <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={i < marks ? 'mark' : 'mark-empty'} />
       ))}
     </svg>
   );
 }
 
-export function Palitos({ puntos, total }: { puntos: number; total: number }) {
-  const tamGrupo = total / 6;
-  const grupos = Array.from({ length: 6 }, (_, k) => Math.max(0, Math.min(tamGrupo, puntos - k * tamGrupo)));
+export function TallyMarks({ points: points, total }: { points: number; total: number }) {
+  const groupSize = total / 6;
+  const groups = Array.from({ length: 6 }, (_, k) => Math.max(0, Math.min(groupSize, points - k * groupSize)));
   return (
-    <span className="palitos" role="img" aria-label={`${puntos} ${puntos === 1 ? 'punto' : 'puntos'}`}>
-      <span className="palitos-fila" title="malas">
-        {grupos.slice(0, 3).map((p, k) => (
-          <Grupo key={k} palitos={p} tamGrupo={tamGrupo} />
+    <span className="marks" role="img" aria-label={`${points} ${points === 1 ? 'punto' : 'puntos'}`}>
+      <span className="marks-row" title="malas">
+        {groups.slice(0, 3).map((p, k) => (
+          <Group key={k} marks={p} groupSize={groupSize} />
         ))}
       </span>
-      <span className="palitos-fila palitos-buenas" title="buenas">
-        {grupos.slice(3).map((p, k) => (
-          <Grupo key={k} palitos={p} tamGrupo={tamGrupo} />
+      <span className="marks-row marks-buenas" title="buenas">
+        {groups.slice(3).map((p, k) => (
+          <Group key={k} marks={p} groupSize={groupSize} />
         ))}
       </span>
     </span>

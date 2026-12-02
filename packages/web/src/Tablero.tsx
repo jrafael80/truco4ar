@@ -1,145 +1,145 @@
 // La mesa en una pantalla compartida (tele, tablet, compu): se ve todo lo público, ninguna mano.
 
-import type { Equipo, InfoMesa, Vista } from '@truco/engine';
+import type { Team, TableInfo, View } from '@truco/engine';
 import { QRCodeSVG } from 'qrcode.react';
-import { Carta } from './Carta.tsx';
-import { MesaRedonda } from './MesaRedonda.tsx';
-import { Palitos } from './Palitos.tsx';
-import { equiposPrevistos } from './Espera.tsx';
-import { TantosDeTodos, ganadorEnvido } from './Anotador.tsx';
-import { selloActual } from './Mesa.tsx';
-import { malasBuenas, textoAnotacion, textoEvento, textoPartida } from './textos.ts';
+import { Card } from './Carta.tsx';
+import { RoundTable } from './MesaRedonda.tsx';
+import { TallyMarks } from './Palitos.tsx';
+import { predictedTeams } from './Espera.tsx';
+import { EveryonesTanto, envidoWinner } from './Anotador.tsx';
+import { currentStamp } from './Mesa.tsx';
+import { scoreLabel, scoreEntryText, eventText, gameLengthText } from './textos.ts';
 
-function nombresEquipo(v: Vista | null, info: InfoMesa, eq: Equipo): string {
-  const nombres = v && !v.pica
-    ? v.jugadores.filter((j) => j.equipo === eq).map((j) => j.nombre)
-    : info.asientos.filter((a, i) => a && i % 2 === eq).map((a) => a!.nombre);
-  if (nombres.length === 0) return `Pareja ${eq + 1}`;
-  return nombres.length === 1 ? nombres[0]! : `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`;
+function teamNames(v: View | null, info: TableInfo, eq: Team): string {
+  const names = v && !v.pica
+    ? v.players.filter((j) => j.team === eq).map((j) => j.name)
+    : info.seats.filter((a, i) => a && i % 2 === eq).map((a) => a!.name);
+  if (names.length === 0) return `Pareja ${eq + 1}`;
+  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`;
 }
 
-export function Tablero({ info }: { info: InfoMesa }) {
-  const v = info.vista;
-  const link = `${location.origin}${location.pathname}?mesa=${info.codigo}`;
+export function Board({ info }: { info: TableInfo }) {
+  const v = info.view;
+  const link = `${location.origin}${location.pathname}?table=${info.code}`;
 
   if (!v) {
-    const sentados = info.asientos.filter((a) => a !== null).length;
-    const equipos = equiposPrevistos(info.asientos);
+    const seated = info.seats.filter((a) => a !== null).length;
+    const teams = predictedTeams(info.seats);
     return (
-      <main className="tablero tablero-espera">
-        <div className="tablero-invitacion">
-          <p className="tablero-etiqueta">Para sentarte, escaneá o entrá con el código</p>
-          <p className="codigo-grande tablero-codigo">{info.codigo}</p>
+      <main className="board board-lobby">
+        <div className="board-invite">
+          <p className="board-label">Para sentarte, escaneá o entrá con el código</p>
+          <p className="big-code board-code">{info.code}</p>
           <div className="qr">
             <QRCodeSVG value={link} size={260} bgColor="#FBF8F1" fgColor="#221C18" marginSize={2} />
           </div>
         </div>
-        <ol className="asientos tablero-asientos">
-          {info.asientos.map((a, i) => (
-            <li key={i} className={a ? '' : 'asiento-libre'}>
-              {equipos[i] !== null && <span className={`marca-equipo equipo-${equipos[i]}`} aria-hidden />}
-              <span className="asiento-nombre">{a ? a.nombre : 'Libre'}</span>
+        <ol className="seat-list board-seats">
+          {info.seats.map((a, i) => (
+            <li key={i} className={a ? '' : 'seat-slot-free'}>
+              {teams[i] !== null && <span className={`team-dot team-${teams[i]}`} aria-hidden />}
+              <span className="seat-slot-name">{a ? a.name : 'Libre'}</span>
             </li>
           ))}
-          <li className="tablero-falta">
-            {[2, 4, 6].includes(sentados) ? `${sentados} sentados: se puede empezar` : `${sentados} sentados`}
+          <li className="board-missing">
+            {[2, 4, 6].includes(seated) ? `${seated} sentados: se puede empezar` : `${seated} sentados`}
           </li>
         </ol>
       </main>
     );
   }
 
-  const m = v.mano;
-  const sello = selloActual(v);
-  const eventos = m.eventos
-    .map((e) => textoEvento(e, v))
+  const m = v.hand;
+  const stamp = currentStamp(v);
+  const events = m.events
+    .map((e) => eventText(e, v))
     .filter((t): t is string => t !== null)
     .slice(-4);
-  const fin = m.fin;
+  const end = m.end;
 
   return (
-    <main className="tablero">
-      <header className="tablero-marcador">
+    <main className="board">
+      <header className="board-scoreboard">
         {([0, 1] as const).map((eq) => (
-          <div key={eq} className="tablero-equipo">
-            <span className={`marca-equipo equipo-${eq}`} aria-hidden />
-            <span className="tablero-equipo-nombre">{nombresEquipo(v, info, eq)}</span>
-            <strong>{v.puntos[eq]}</strong>
-            <Palitos puntos={v.puntos[eq]} total={v.config.puntosParaGanar} />
-            <small className="malas-buenas">{malasBuenas(v.puntos[eq], v.config.puntosParaGanar)}</small>
+          <div key={eq} className="board-team">
+            <span className={`team-dot team-${eq}`} aria-hidden />
+            <span className="board-team-name">{teamNames(v, info, eq)}</span>
+            <strong>{v.points[eq]}</strong>
+            <TallyMarks points={v.points[eq]} total={v.config.pointsToWin} />
+            <small className="score-label">{scoreLabel(v.points[eq], v.config.pointsToWin)}</small>
           </div>
         ))}
-        <span className="a-cuanto">
-          Mano {m.numero}, a {textoPartida(v.config.puntosParaGanar)}
+        <span className="game-length">
+          Mano {m.number}, a {gameLengthText(v.config.pointsToWin)}
         </span>
       </header>
 
       {v.pica ? (
-        <DuelosPica v={v} info={info} />
+        <PicaDuels v={v} info={info} />
       ) : (
       <>
-      <MesaRedonda
-        tam="grande"
-        sillas={v.jugadores.map((j, i) => ({
-          nombre: j.nombre,
-          equipo: j.equipo,
-          conectado: info.asientos[i]?.conectado,
-          cartas: j.cartasEnMano,
+      <RoundTable
+        size="large"
+        seats={v.players.map((j, i) => ({
+          name: j.name,
+          team: j.team,
+          connected: info.seats[i]?.connected,
+          cards: j.cardsInHand,
         }))}
-        abajo={0}
-        turno={fin || m.aAnotar ? null : m.turno}
+        bottom={0}
+        turn={end || m.toScore ? null : m.turn}
         lead={m.lead}
-        reparte={m.reparte}
+        dealer={m.dealer}
       />
 
-      <section className="pano tablero-pano" aria-label="Mesa">
-        <div className="bazas">
+      <section className="felt board-felt" aria-label="Mesa">
+        <div className="tricks">
           {[0, 1, 2].map((i) => {
-            const b = m.bazas[i];
+            const b = m.tricks[i];
             const res =
-              b?.resultado == null ? '' : b.resultado === 'parda' ? 'Parda' : `Para ${nombresEquipo(v, info, b.resultado)}`;
+              b?.result == null ? '' : b.result === 'parda' ? 'Parda' : `Para ${teamNames(v, info, b.result)}`;
             return (
-              <div className="baza" key={i}>
-                <span className="baza-numero">{i + 1}ª</span>
-                <div className="tablero-baza-cartas">
-                  {b?.jugadas.map((j) => (
-                    <figure key={j.jugador} className="jugada">
-                      <Carta carta={j.carta} />
-                      <figcaption>{v.jugadores[j.jugador]?.nombre}</figcaption>
+              <div className="trick" key={i}>
+                <span className="trick-number">{i + 1}ª</span>
+                <div className="board-trick-cards">
+                  {b?.plays.map((j) => (
+                    <figure key={j.player} className="play">
+                      <Card card={j.card} />
+                      <figcaption>{v.players[j.player]?.name}</figcaption>
                     </figure>
                   ))}
                 </div>
-                {res && <span className="baza-resultado">{res}</span>}
+                {res && <span className="trick-result">{res}</span>}
               </div>
             );
           })}
         </div>
-        {sello && (
-          <div className={`sello sello-${sello.tipo} tablero-sello`} key={sello.clave}>
-            <span className="sello-quien">{sello.quien}</span>
-            <span className="sello-texto">{sello.texto}</span>
+        {stamp && (
+          <div className={`stamp stamp-${stamp.kind} board-stamp`} key={stamp.key}>
+            <span className="stamp-who">{stamp.who}</span>
+            <span className="stamp-text">{stamp.text}</span>
           </div>
         )}
       </section>
 
-      <footer className="tablero-pie">
-        {m.aAnotar && !fin ? (
+      <footer className="board-footer">
+        {m.toScore && !end ? (
           <>
-            <p className="tablero-fin">Anotando los puntos…</p>
-            <TantosDeTodos v={v} resaltar={ganadorEnvido(v)?.jugador ?? null} />
+            <p className="board-end">Anotando los puntos…</p>
+            <EveryonesTanto v={v} highlight={envidoWinner(v)?.player ?? null} />
           </>
-        ) : fin?.motivo === 'anotado' && v.ganador === null ? (
-          <p className="tablero-fin">{textoAnotacion(v, (eq) => nombresEquipo(v, info, eq))}</p>
-        ) : fin ? (
-          <p className="tablero-fin">
-            {v.ganador !== null
-              ? `¡Ganaron ${nombresEquipo(v, info, v.ganador)}!`
-              : `Mano para ${nombresEquipo(v, info, fin.ganador)}${fin.puntos ? `: ${fin.puntos} ${fin.puntos === 1 ? 'punto' : 'puntos'}` : ''}`}
+        ) : end?.reason === 'scored' && v.winner === null ? (
+          <p className="board-end">{scoreEntryText(v, (eq) => teamNames(v, info, eq))}</p>
+        ) : end ? (
+          <p className="board-end">
+            {v.winner !== null
+              ? `¡Ganaron ${teamNames(v, info, v.winner)}!`
+              : `Mano para ${teamNames(v, info, end.winner)}${end.points ? `: ${end.points} ${end.points === 1 ? 'punto' : 'puntos'}` : ''}`}
           </p>
         ) : (
-          <ul className="eventos tablero-eventos">
-            {eventos.map((t, i) => (
-              <li key={`${m.eventos.length}-${i}`}>{t}</li>
+          <ul className="events board-events">
+            {events.map((t, i) => (
+              <li key={`${m.events.length}-${i}`}>{t}</li>
             ))}
           </ul>
         )}
@@ -151,43 +151,43 @@ export function Tablero({ info }: { info: InfoMesa }) {
 }
 
 /** Pica-pica en la tele: los tres duelos, cada uno con sus bazas. */
-function DuelosPica({ v, info }: { v: Vista; info: InfoMesa }) {
+function PicaDuels({ v, info }: { v: View; info: TableInfo }) {
   const pica = v.pica!;
   return (
-    <section className="duelos-pica" aria-label="Pica-pica">
-      <h2 className="duelos-pica-titulo">Pica-pica</h2>
-      <div className="duelos-pica-grilla">
-        {pica.duelos.map((d) => {
-          const dv = d.vista;
-          const m = dv.mano;
-          const turno = m.fin || m.aAnotar ? null : m.turno;
+    <section className="pica-duels" aria-label="Pica-pica">
+      <h2 className="pica-duels-title">Pica-pica</h2>
+      <div className="pica-duels-grid">
+        {pica.duels.map((d) => {
+          const dv = d.view;
+          const m = dv.hand;
+          const turn = m.end || m.toScore ? null : m.turn;
           return (
-            <article key={d.asientos.join('-')} className="duelo">
-              <header className="duelo-nombres">
-                {dv.jugadores.map((j, i) => (
-                  <span key={i} className={turno === i ? 'duelo-turno' : ''}>
-                    <span className={`marca-equipo equipo-${j.equipo}`} aria-hidden />
-                    {j.nombre}
+            <article key={d.seats.join('-')} className="duel">
+              <header className="duel-names">
+                {dv.players.map((j, i) => (
+                  <span key={i} className={turn === i ? 'duel-turn' : ''}>
+                    <span className={`team-dot team-${j.team}`} aria-hidden />
+                    {j.name}
                     {m.lead === i && <small> (mano)</small>}
-                    {info.asientos[d.asientos[i]!] && !info.asientos[d.asientos[i]!]!.conectado && <small> sin conexión</small>}
+                    {info.seats[d.seats[i]!] && !info.seats[d.seats[i]!]!.connected && <small> sin conexión</small>}
                   </span>
                 ))}
               </header>
-              <div className="duelo-bazas">
-                {m.bazas.map((b, k) => (
-                  <div key={k} className="duelo-baza">
-                    {b.jugadas.map((j) => (
-                      <Carta key={j.jugador} carta={j.carta} chica />
+              <div className="duel-tricks">
+                {m.tricks.map((b, k) => (
+                  <div key={k} className="duel-trick">
+                    {b.plays.map((j) => (
+                      <Card key={j.player} card={j.card} small />
                     ))}
                   </div>
                 ))}
               </div>
-              <p className="duelo-estado">
-                {m.fin
-                  ? m.fin.motivo === 'anotado'
-                    ? textoAnotacion(dv, (eq) => dv.jugadores.find((j) => j.equipo === eq)?.nombre ?? '')
-                    : `Para ${dv.jugadores.find((j) => j.equipo === m.fin!.ganador)?.nombre}: ${m.fin.puntos}`
-                  : m.aAnotar
+              <p className="duel-status">
+                {m.end
+                  ? m.end.reason === 'scored'
+                    ? scoreEntryText(dv, (eq) => dv.players.find((j) => j.team === eq)?.name ?? '')
+                    : `Para ${dv.players.find((j) => j.team === m.end!.winner)?.name}: ${m.end.points}`
+                  : m.toScore
                     ? 'Anotando…'
                     : ''}
               </p>
@@ -195,12 +195,12 @@ function DuelosPica({ v, info }: { v: Vista; info: InfoMesa }) {
           );
         })}
       </div>
-      {pica.terminado && v.ganador === null && (
-        <p className="tablero-fin">
-          Pica-pica: {nombresEquipo(v, info, 0)} {pica.puntosMano[0]}, {nombresEquipo(v, info, 1)} {pica.puntosMano[1]}
+      {pica.finished && v.winner === null && (
+        <p className="board-end">
+          Pica-pica: {teamNames(v, info, 0)} {pica.handPoints[0]}, {teamNames(v, info, 1)} {pica.handPoints[1]}
         </p>
       )}
-      {v.ganador !== null && <p className="tablero-fin">¡Ganaron {nombresEquipo(v, info, v.ganador)}!</p>}
+      {v.winner !== null && <p className="board-end">¡Ganaron {teamNames(v, info, v.winner)}!</p>}
     </section>
   );
 }

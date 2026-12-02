@@ -2,51 +2,51 @@
 // Se juega en sentido antihorario: el que sigue es el de la derecha. Vos (o el
 // asiento 0 en la tele) abajo; el siguiente a tu derecha, y así alrededor.
 
-export interface Silla {
-  nombre: string | null;
+export interface Seat {
+  name: string | null;
   /** null: todavía no se sabe (silla libre en la espera). */
-  equipo: 0 | 1 | null;
-  conectado?: boolean;
-  cartas?: number;
+  team: 0 | 1 | null;
+  connected?: boolean;
+  cards?: number;
 }
 
-export function MesaRedonda({
-  sillas,
-  abajo,
-  yo = null,
-  turno = null,
+export function RoundTable({
+  seats: seats,
+  bottom: bottom,
+  me: me = null,
+  turn: turn = null,
   lead: lead = null,
-  reparte = null,
-  enfrente = false,
-  tam = 'chica',
-  alElegir,
+  dealer: dealer = null,
+  showOpposites: showOpposites = false,
+  size: size = 'small',
+  onPick: onPick,
 }: {
-  sillas: Silla[];
+  seats: Seat[];
   /** Asiento que se dibuja abajo. */
-  abajo: number;
-  yo?: number | null;
-  turno?: number | null;
+  bottom: number;
+  me?: number | null;
+  turn?: number | null;
   lead?: number | null;
-  reparte?: number | null;
+  dealer?: number | null;
   /** Marcar con una línea a quién tiene enfrente cada uno (pica-pica). */
-  enfrente?: boolean;
-  tam?: 'chica' | 'grande';
+  showOpposites?: boolean;
+  size?: 'small' | 'large';
   /** Si se pasa, las sillas libres se pueden tocar para sentarse ahí. */
-  alElegir?: (asiento: number) => void;
+  onPick?: (seat: number) => void;
 }) {
-  const n = sillas.length;
+  const n = seats.length;
   const pos = (i: number) => {
-    const r = (i - abajo + n) % n;
+    const r = (i - bottom + n) % n;
     // Abajo es 270°; antihorario visto desde arriba = el siguiente a la derecha.
-    const ang = ((270 + (r * 360) / n) * Math.PI) / 180;
-    return { x: 50 + 40 * Math.cos(ang), y: 50 - 38 * Math.sin(ang) };
+    const angle = ((270 + (r * 360) / n) * Math.PI) / 180;
+    return { x: 50 + 40 * Math.cos(angle), y: 50 - 38 * Math.sin(angle) };
   };
 
   return (
-    <div className={`mesa-redonda mesa-redonda-${tam}`} role="list" aria-label="Orden de la mesa">
-      <div className="mesa-redonda-pano" aria-hidden>
-        {enfrente && n >= 4 && (
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="mesa-redonda-lineas">
+    <div className={`round-table round-table-${size}`} role="list" aria-label="Orden de la mesa">
+      <div className="round-table-felt" aria-hidden>
+        {showOpposites && n >= 4 && (
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="round-table-lines">
             {Array.from({ length: n / 2 }, (_, i) => {
               const a = pos(i);
               const b = pos(i + n / 2);
@@ -54,53 +54,53 @@ export function MesaRedonda({
             })}
           </svg>
         )}
-        <span className="mesa-redonda-sentido">↺</span>
+        <span className="round-table-direction">↺</span>
       </div>
-      {sillas.map((s, i) => {
+      {seats.map((s, i) => {
         const { x, y } = pos(i);
-        const libre = s.nombre === null;
-        const clases = [
-          'silla',
-          libre ? 'silla-libre' : '',
-          turno === i ? 'silla-turno' : '',
-          yo === i ? 'silla-yo' : '',
+        const free = s.name === null;
+        const classes = [
+          'seat',
+          free ? 'seat-free' : '',
+          turn === i ? 'seat-turn' : '',
+          me === i ? 'seat-me' : '',
         ].join(' ');
-        const etiquetas = [lead === i ? 'mano' : null, reparte === i ? 'reparte' : null].filter(Boolean);
-        const contenido = (
+        const tags = [lead === i ? 'mano' : null, dealer === i ? 'reparte' : null].filter(Boolean);
+        const content = (
           <>
-            <span className="silla-nombre">
-              {s.equipo !== null && <span className={`marca-equipo equipo-${s.equipo}`} aria-hidden />}
-              {libre ? 'Libre' : s.nombre}
-              {yo === i && ' (vos)'}
+            <span className="seat-name">
+              {s.team !== null && <span className={`team-dot team-${s.team}`} aria-hidden />}
+              {free ? 'Libre' : s.name}
+              {me === i && ' (vos)'}
             </span>
-            {(etiquetas.length > 0 || s.conectado === false) && (
-              <span className="silla-etiquetas">
-                {etiquetas.join(' · ')}
-                {s.conectado === false && (etiquetas.length ? ' · ' : '') + 'sin conexión'}
+            {(tags.length > 0 || s.connected === false) && (
+              <span className="seat-tags">
+                {tags.join(' · ')}
+                {s.connected === false && (tags.length ? ' · ' : '') + 'sin conexión'}
               </span>
             )}
-            {s.cartas !== undefined && s.cartas > 0 && (
-              <span className="silla-cartas" aria-label={`${s.cartas} cartas`}>
-                {'▮'.repeat(s.cartas)}
+            {s.cards !== undefined && s.cards > 0 && (
+              <span className="seat-cards" aria-label={`${s.cards} cartas`}>
+                {'▮'.repeat(s.cards)}
               </span>
             )}
           </>
         );
-        const estilo = { left: `${x}%`, top: `${y}%` };
-        return libre && alElegir ? (
+        const position = { left: `${x}%`, top: `${y}%` };
+        return free && onPick ? (
           <button
             key={i}
-            className={`${clases} silla-elegible`}
-            style={estilo}
-            onClick={() => alElegir(i)}
+            className={`${classes} seat-pickable`}
+            style={position}
+            onClick={() => onPick(i)}
             aria-label={`Sentarme en el lugar ${i + 1}`}
           >
-            {contenido}
-            <span className="silla-etiquetas">sentarme acá</span>
+            {content}
+            <span className="seat-tags">sentarme acá</span>
           </button>
         ) : (
-          <div key={i} role="listitem" className={clases} style={estilo}>
-            {contenido}
+          <div key={i} role="listitem" className={classes} style={position}>
+            {content}
           </div>
         );
       })}
