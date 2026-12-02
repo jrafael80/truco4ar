@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#143F2F" />
     <title>Truco</title>
     <script>
-      // Detrás de un prefijo (/truco) hace falta la barra final para que las
-      // rutas relativas de la web y del servidor apunten a la carpeta correcta.
+      // Behind a path prefix (/truco) the trailing slash is needed so relative
+      // paths to the web app and the server point to the right folder.
       if (!location.pathname.endsWith('/') && !/\.[a-z0-9]+$/i.test(location.pathname)) {
         location.replace(location.pathname + '/' + location.search + location.hash);
       }

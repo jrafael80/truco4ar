@@ -26,7 +26,7 @@ export function Lobby({ info, room, leave: leave }: { info: TableInfo; room: Roo
       await navigator.clipboard.writeText(screenLink);
       setScreenLinkCopied(true);
     } catch {
-      // Sin portapapeles: queda el link para tocar o copiar a mano.
+      // No clipboard: the link is still there to tap or copy by hand.
     }
   }
 
@@ -37,7 +37,7 @@ export function Lobby({ info, room, leave: leave }: { info: TableInfo; room: Roo
       await navigator.clipboard.writeText(link);
       setCopied(true);
     } catch {
-      // Compartir cancelado: no pasa nada.
+      // Sharing cancelled: nothing to do.
     }
   }
 

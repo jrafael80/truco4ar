@@ -1,4 +1,4 @@
-/* Estilos de las pantallas. Colores y medidas: solo variables de tema.css. */
+/* Screen styles. Colors and sizes: only variables from theme.css. */
 
 *,
 *::before,
@@ -46,7 +46,7 @@ input {
   }
 }
 
-/* ---------- Piezas comunes ---------- */
+/* ---------- Common pieces ---------- */
 
 .poster-title {
   font-family: var(--font-display);
@@ -176,7 +176,7 @@ input {
   color: var(--text-muted);
 }
 
-/* ---------- Inicio ---------- */
+/* ---------- Home ---------- */
 
 .home,
 .lobby {
@@ -284,7 +284,7 @@ input {
   font-weight: 700;
 }
 
-/* ---------- Sala de espera ---------- */
+/* ---------- Lobby ---------- */
 
 .lobby-code {
   align-items: center;
@@ -344,7 +344,7 @@ input {
   font-size: var(--t-0);
 }
 
-/* ---------- Mesa ---------- */
+/* ---------- Table ---------- */
 
 .table {
   max-width: 520px;
@@ -501,7 +501,7 @@ input {
   color: var(--gold);
 }
 
-/* El sello del canto: lo memorable de la pantalla. */
+/* The call stamp: the memorable part of the screen. */
 .stamp {
   position: absolute;
   inset: 0;
@@ -567,7 +567,7 @@ input {
   font-size: var(--t-0);
 }
 
-/* ---------- Cartas ---------- */
+/* ---------- Cards ---------- */
 
 .card {
   position: relative;
@@ -650,7 +650,7 @@ input {
   padding-top: var(--space-2);
 }
 
-/* Si no es mi turno, la mano se ve apagada pero legible. */
+/* When it's not my turn, the hand looks dimmed but readable. */
 .my-hand .card-button:disabled {
   filter: saturate(0.6) brightness(0.92);
 }
@@ -667,9 +667,9 @@ input {
   flex: 1 1 30%;
 }
 
-/* ---------- Carteles de fin ---------- */
+/* ---------- End dialogs ---------- */
 
-/* Abajo, sobre la mano: la mesa queda a la vista para ver cómo terminó. */
+/* At the bottom, over the hand: the table stays visible to see how it ended. */
 .end-dialog {
   position: fixed;
   inset: 0;
@@ -700,7 +700,7 @@ input {
   font-size: var(--t-5);
 }
 
-/* ---------- Celular con pantalla compartida: solo la mano ---------- */
+/* ---------- Phone with a shared screen: hand only ---------- */
 
 .felt-compact {
   flex: 0 0 auto;
@@ -713,7 +713,7 @@ input {
   text-align: center;
 }
 
-/* Solo la mano: cartas más grandes, abajo, al alcance del pulgar. */
+/* Hand only: bigger cards, at the bottom, within thumb reach. */
 .table:has(.felt-compact) .my-hand {
   margin-top: auto;
 }
@@ -743,7 +743,7 @@ input {
   border-radius: 10px;
 }
 
-/* ---------- Pantalla compartida (tele, tablet) ---------- */
+/* ---------- Shared screen (TV, tablet) ---------- */
 
 .board {
   min-height: 100dvh;
@@ -895,7 +895,7 @@ input {
   }
 }
 
-/* ---------- Anotador (puntos declarados) ---------- */
+/* ---------- Score sheet (declared points) ---------- */
 
 .score-sheet {
   width: min(440px, 100%);
@@ -932,7 +932,7 @@ input {
   font-weight: 700;
 }
 
-/* El botón de anotar siempre a la vista, aunque el formulario sea largo. */
+/* The record button always in view, even if the form is long. */
 .score-sheet > .button-primary {
   position: sticky;
   bottom: 0;
@@ -944,7 +944,7 @@ input {
   font-size: var(--t-1);
 }
 
-/* ---------------------------------------------------------- mesa redonda */
+/* ---------------------------------------------------------- round table */
 
 .round-table {
   position: relative;
@@ -1062,7 +1062,7 @@ input {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 35%, transparent);
 }
 
-/* Con 4 o 6 jugadores, las cartas de cada baza en dos columnas y más chicas. */
+/* With 4 or 6 players, each trick's cards in two columns and smaller. */
 .tricks-many .trick-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1283,7 +1283,7 @@ input {
   vertical-align: top;
 }
 
-/* ---------------------------------------------------------- palitos */
+/* ---------------------------------------------------------- tally marks */
 
 .marks {
   flex-basis: 100%;

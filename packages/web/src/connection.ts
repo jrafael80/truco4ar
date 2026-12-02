@@ -27,7 +27,7 @@ function remember(room: Room, name?: string) {
     sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ table: room.roomId, token: room.reconnectionToken }));
     if (name) localStorage.setItem(NAME_KEY, name);
   } catch {
-    // Sin almacenamiento (modo privado): solo se pierde la reconexión al recargar.
+    // No storage (private mode): only reconnecting after a reload is lost.
   }
 }
 
@@ -35,7 +35,7 @@ export function forget() {
   try {
     sessionStorage.removeItem(TOKEN_KEY);
   } catch {
-    // nada
+    // nothing to do
   }
 }
 

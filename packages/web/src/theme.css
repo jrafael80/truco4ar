@@ -1,4 +1,4 @@
-/* Tokens de diseño. Ver docs/DISENO_VISUAL.md. Los componentes usan solo estas variables. */
+/* Design tokens. See docs/VISUAL_DESIGN.md. Components only use these variables. */
 :root {
   --felt: #1e5a43;
   --felt-dark: #143f2f;
@@ -18,7 +18,7 @@
   --font-display: 'Alfa Slab One', 'Rockwell', 'Georgia', serif;
   --font: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* Escala tipográfica (razón ~1.25) */
+  /* Type scale (ratio ~1.25) */
   --t-0: 0.875rem;
   --t-1: 1rem;
   --t-2: 1.25rem;

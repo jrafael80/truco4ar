@@ -23,4 +23,4 @@ const server = new Server({
 
 server.define('table', TableRoom);
 await server.listen(LISTEN_PORT, HOST);
-console.log(`Truco escuchando en http://${HOST}:${LISTEN_PORT}${existsSync(WEB_DIST) ? '' : ' (sin web compilada)'}`);
+console.log(`Truco listening on http://${HOST}:${LISTEN_PORT}${existsSync(WEB_DIST) ? '' : ' (web app not built)'}`);
