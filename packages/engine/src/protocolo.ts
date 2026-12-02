@@ -27,7 +27,7 @@ export interface InfoMesa {
 
 /** Opciones de la mesa: se crean con valores por defecto y se ajustan en la sala de espera (mensaje "configurar"). */
 export interface OpcionesMesa {
-  puntos: Config['puntosParaGanar'];
+  pointsToWin: Config['puntosParaGanar'];
   /** 'voz' (por defecto): se canta en voz alta y se anotan los puntos al final de cada mano. */
   cantos?: Config['cantos'];
   sinSotas?: boolean;

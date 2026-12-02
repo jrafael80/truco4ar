@@ -40,7 +40,7 @@ export function codigoNuevo(largo = 4): string {
 
 /** "con flor", "12 y 12", "pica-pica de las 5 malas a las 5 buenas". */
 function describirCambio(o: Partial<OpcionesMesa>, c: Config): string {
-  if (o.puntos) return `${o.puntos / 2} y ${o.puntos / 2}`;
+  if (o.pointsToWin) return `${o.pointsToWin / 2} y ${o.pointsToWin / 2}`;
   if (o.sinSotas !== undefined) return o.sinSotas ? 'sin sotas' : 'con sotas';
   if (o.flor !== undefined) return o.flor ? 'con flor' : 'sin flor';
   if (o.cantos) return o.cantos === 'voz' ? 'puntos declarados' : 'canto declarado';
@@ -67,7 +67,7 @@ export class MesaRoom extends Room {
 
   onCreate(opciones: Partial<OpcionesMesa>) {
     this.config = {
-      jugadores: 6,
+      numPlayers: 6,
       puntosParaGanar: 30,
       sinSotas: true,
       flor: false,
@@ -162,7 +162,7 @@ export class MesaRoom extends Room {
   private configurarCon(o: Partial<OpcionesMesa>) {
     const c = this.config;
     const anteriorMitad = c.puntosParaGanar / 2;
-    const puntos = PUNTOS_PARTIDA.find((x) => x === o.puntos);
+    const puntos = PUNTOS_PARTIDA.find((x) => x === o.pointsToWin);
     if (puntos) c.puntosParaGanar = puntos;
     if (typeof o.sinSotas === 'boolean') c.sinSotas = o.sinSotas;
     if (typeof o.flor === 'boolean') c.flor = o.flor;
@@ -220,7 +220,7 @@ export class MesaRoom extends Room {
     }
     // Se juega en el orden de la mesa, sin las sillas vacías.
     this.asientos = sentados;
-    const config: Config = { ...this.config, jugadores: n as Config['jugadores'] };
+    const config: Config = { ...this.config, numPlayers: n as Config['numPlayers'] };
     if (n !== 6) config.picaPica = null;
     this.partida = crearPartida(config, sentados.map((a) => a.nombre), Math.floor(Math.random() * 2 ** 32));
     this.enviar();

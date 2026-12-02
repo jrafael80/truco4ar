@@ -67,7 +67,7 @@ export function Mesa({ info, room }: { info: InfoMesa; room: Room }) {
         abajo={yo ?? 0}
         yo={yo}
         turno={m.fin || m.aAnotar ? null : m.turno}
-        mano={m.mano}
+        lead={m.lead}
         reparte={m.reparte}
       />
 

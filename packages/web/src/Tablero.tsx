@@ -88,7 +88,7 @@ export function Tablero({ info }: { info: InfoMesa }) {
         }))}
         abajo={0}
         turno={fin || m.aAnotar ? null : m.turno}
-        mano={m.mano}
+        lead={m.lead}
         reparte={m.reparte}
       />
 
@@ -168,7 +168,7 @@ function DuelosPica({ v, info }: { v: Vista; info: InfoMesa }) {
                   <span key={i} className={turno === i ? 'duelo-turno' : ''}>
                     <span className={`marca-equipo equipo-${j.equipo}`} aria-hidden />
                     {j.nombre}
-                    {m.mano === i && <small> (mano)</small>}
+                    {m.lead === i && <small> (mano)</small>}
                     {info.asientos[d.asientos[i]!] && !info.asientos[d.asientos[i]!]!.conectado && <small> sin conexión</small>}
                   </span>
                 ))}

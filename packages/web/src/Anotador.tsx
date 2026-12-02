@@ -13,7 +13,7 @@ export function ganadorEnvido(v: Vista): { equipo: Equipo; jugador: number } | n
   const t = v.mano.tantos;
   if (!t) return null;
   const n = v.jugadores.length;
-  const orden = Array.from({ length: n }, (_, i) => (v.mano.mano + i) % n);
+  const orden = Array.from({ length: n }, (_, i) => (v.mano.lead + i) % n);
   const mejor = Math.max(...t);
   const jugador = orden.find((j) => t[j] === mejor)!;
   return { equipo: v.jugadores[jugador]!.equipo, jugador };

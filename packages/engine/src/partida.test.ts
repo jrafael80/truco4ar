@@ -15,7 +15,7 @@ const c = (numero: Numero, palo: Palo): Carta => ({ numero, palo });
 
 /** Partida con cartas elegidas a mano. El asiento 0 es mano. */
 function partidaCon(manos: Carta[][], config: Partial<Config> = {}): Partida {
-  const cfg: Config = { jugadores: manos.length as 2 | 4 | 6, puntosParaGanar: 30, ...config };
+  const cfg: Config = { numPlayers: manos.length as 2 | 4 | 6, puntosParaGanar: 30, ...config };
   const p = crearPartida(cfg, manos.map((_, i) => `J${i}`), 1);
   p.mano.repartidas = manos.map((m) => [...m]);
   p.mano.enMano = manos.map((m) => [...m]);
@@ -32,7 +32,7 @@ function jugar(p: Partida, ...acciones: Accion[]): Partida {
   return p;
 }
 
-const tira = (jugador: number, carta: Carta): Accion => ({ tipo: 'jugarCarta', jugador, carta });
+const play = (jugador: number, carta: Carta): Accion => ({ tipo: 'jugarCarta', jugador, carta });
 const quiero = (jugador: number): Accion => ({ tipo: 'responder', jugador, quiero: true });
 const noQuiero = (jugador: number): Accion => ({ tipo: 'responder', jugador, quiero: false });
 const truco = (jugador: number): Accion => ({ tipo: 'cantarTruco', jugador });
@@ -95,24 +95,24 @@ describe('resolverBaza', () => {
 describe('una mano sin cantos', () => {
   it('el que gana dos bazas suma 1', () => {
     let p = partidaCon([FUERTE, DEBIL]);
-    p = jugar(p, tira(0, c(1, 'espada')), tira(1, c(4, 'copa')));
+    p = jugar(p, play(0, c(1, 'espada')), play(1, c(4, 'copa')));
     expect(p.mano.turno).toBe(0); // abre el que ganó
-    p = jugar(p, tira(0, c(7, 'espada')), tira(1, c(5, 'copa')));
+    p = jugar(p, play(0, c(7, 'espada')), play(1, c(5, 'copa')));
     expect(p.mano.fin).toEqual({ ganador: 0, puntos: 1, motivo: 'bazas' });
     expect(p.puntos).toEqual([1, 0]);
   });
 
   it('no se puede jugar fuera de turno ni una carta que no tenés', () => {
     const p = partidaCon([FUERTE, DEBIL]);
-    expect(aplicar(p, tira(1, c(4, 'copa')))).toEqual({ ok: false, error: 'No es tu turno' });
-    expect(aplicar(p, tira(0, c(4, 'copa')))).toEqual({ ok: false, error: 'No tenés esa carta' });
+    expect(aplicar(p, play(1, c(4, 'copa')))).toEqual({ ok: false, error: 'No es tu turno' });
+    expect(aplicar(p, play(0, c(4, 'copa')))).toEqual({ ok: false, error: 'No tenés esa carta' });
   });
 
   it('la siguiente mano rota quién reparte y quién es mano', () => {
     let p = partidaCon([FUERTE, DEBIL]);
     p = jugar(p, { tipo: 'irseAlMazo', jugador: 0 }, { tipo: 'siguienteMano' });
     expect(p.mano.numero).toBe(2);
-    expect(p.mano.mano).toBe(1);
+    expect(p.mano.lead).toBe(1);
     expect(p.mano.turno).toBe(1);
     expect(p.mano.enMano.every((m) => m.length === 3)).toBe(true);
   });
@@ -122,8 +122,8 @@ describe('truco', () => {
   it('querido vale 2', () => {
     let p = partidaCon([FUERTE, DEBIL]);
     p = jugar(p, truco(0), quiero(1));
-    p = jugar(p, tira(0, c(1, 'espada')), tira(1, c(4, 'copa')));
-    p = jugar(p, tira(0, c(7, 'espada')), tira(1, c(5, 'copa')));
+    p = jugar(p, play(0, c(1, 'espada')), play(1, c(4, 'copa')));
+    p = jugar(p, play(0, c(7, 'espada')), play(1, c(5, 'copa')));
     expect(p.puntos).toEqual([2, 0]);
   });
 
@@ -145,17 +145,17 @@ describe('truco', () => {
 
   it('solo puede subir el equipo que quiso', () => {
     let p = partidaCon([FUERTE, DEBIL]);
-    p = jugar(p, truco(0), quiero(1), tira(0, c(3, 'oro')));
+    p = jugar(p, truco(0), quiero(1), play(0, c(3, 'oro')));
     // Turno de 1, que tiene el quiero: puede cantar retruco
     expect(aplicar(p, truco(1)).ok).toBe(true);
-    p = jugar(p, tira(1, c(6, 'basto')));
+    p = jugar(p, play(1, c(6, 'basto')));
     // Ganó 0 la baza y es su turno, pero el quiero lo tiene 1
     expect(aplicar(p, truco(0))).toEqual({ ok: false, error: 'El quiero lo tiene el otro equipo' });
   });
 
   it('no se puede tirar con un canto pendiente', () => {
     const p = jugar(partidaCon([FUERTE, DEBIL]), truco(0));
-    expect(aplicar(p, tira(0, c(1, 'espada')))).toEqual({
+    expect(aplicar(p, play(0, c(1, 'espada')))).toEqual({
       ok: false,
       error: 'Hay un canto esperando respuesta',
     });
@@ -205,9 +205,9 @@ describe('envido', () => {
 
   it('solo en la primera baza y antes de tirar', () => {
     let p = partidaCon([FUERTE, DEBIL]);
-    p = jugar(p, tira(0, c(3, 'oro')));
+    p = jugar(p, play(0, c(3, 'oro')));
     expect(aplicar(p, envido(1)).ok).toBe(true);
-    p = jugar(p, tira(1, c(6, 'basto')));
+    p = jugar(p, play(1, c(6, 'basto')));
     expect(aplicar(p, envido(0)).ok).toBe(false);
   });
 
@@ -230,7 +230,7 @@ describe('envido', () => {
 describe('sin sotas', () => {
   it('se reparte de un mazo sin los 10', () => {
     for (let semilla = 1; semilla <= 30; semilla++) {
-      const p = crearPartida({ jugadores: 4, puntosParaGanar: 30, sinSotas: true }, ['A', 'B', 'C', 'D'], semilla);
+      const p = crearPartida({ numPlayers: 4, puntosParaGanar: 30, sinSotas: true }, ['A', 'B', 'C', 'D'], semilla);
       expect(p.mano.repartidas.flat().some((x) => x.numero === 10)).toBe(false);
     }
   });
@@ -270,7 +270,7 @@ describe('cuatro jugadores', () => {
 
   it('juegan en orden y gana el equipo del que tiró la más alta', () => {
     let p = partidaCon(manos);
-    p = jugar(p, tira(0, c(4, 'oro')), tira(1, c(3, 'copa')), tira(2, c(2, 'oro')), tira(3, c(4, 'basto')));
+    p = jugar(p, play(0, c(4, 'oro')), play(1, c(3, 'copa')), play(2, c(2, 'oro')), play(3, c(4, 'basto')));
     expect(p.mano.bazas[0]!.resultado).toBe(1);
     expect(p.mano.turno).toBe(1);
   });
@@ -341,7 +341,7 @@ describe('modo a viva voz', () => {
 
   it('al terminar las bazas no suma solo: espera que se anote', () => {
     let p = voz();
-    p = jugar(p, tira(0, c(1, 'espada')), tira(1, c(4, 'copa')), tira(0, c(7, 'espada')), tira(1, c(5, 'copa')));
+    p = jugar(p, play(0, c(1, 'espada')), play(1, c(4, 'copa')), play(0, c(7, 'espada')), play(1, c(5, 'copa')));
     expect(p.mano.aAnotar).toEqual({ motivo: 'bazas', ganadorSugerido: 0, jugador: null });
     expect(p.mano.fin).toBeNull();
     expect(p.puntos).toEqual([0, 0]);
@@ -352,7 +352,7 @@ describe('modo a viva voz', () => {
 
   it('anotar suma mano y envido, y se puede corregir antes de la mano siguiente', () => {
     let p = jugar(voz(), { tipo: 'cerrarMano', jugador: 1 });
-    expect(aplicar(p, tira(0, c(1, 'espada'))).ok).toBe(false);
+    expect(aplicar(p, play(0, c(1, 'espada'))).ok).toBe(false);
     p = jugar(p, anotar(1, [0, 2], [1, 2]));
     expect(p.puntos).toEqual([2, 2]);
     expect(p.mano.fin?.motivo).toBe('anotado');
@@ -456,7 +456,7 @@ describe('flor', () => {
 
   it('la flor pendiente se responde antes de seguir', () => {
     const p = jugar(conFlor([FLOR_COPA, FLOR_ESPADA]), flor(0));
-    expect(aplicar(p, tira(0, c(5, 'copa'))).ok).toBe(false);
+    expect(aplicar(p, play(0, c(5, 'copa'))).ok).toBe(false);
     expect(aplicar(p, truco(1)).ok).toBe(false);
   });
 });
@@ -474,7 +474,7 @@ describe('seis jugadores (redondo)', () => {
   it('tres contra tres, alternados, y la baza la gana el equipo de la carta más alta', () => {
     let p = partidaCon(manos);
     expect(vistaDe(p, 0).jugadores.map((j) => j.equipo)).toEqual([0, 1, 0, 1, 0, 1]);
-    p = jugar(p, ...manos.map((m, i) => tira(i, m[0]!)));
+    p = jugar(p, ...manos.map((m, i) => play(i, m[0]!)));
     expect(p.mano.bazas[0]!.resultado).toBe(0);
     expect(p.mano.turno).toBe(0);
   });
@@ -485,7 +485,7 @@ describe('seis jugadores (redondo)', () => {
   });
 
   it('se reparte a los seis, también sin sotas', () => {
-    const p = crearPartida({ jugadores: 6, puntosParaGanar: 30, sinSotas: true }, ['A', 'B', 'C', 'D', 'E', 'F'], 7);
+    const p = crearPartida({ numPlayers: 6, puntosParaGanar: 30, sinSotas: true }, ['A', 'B', 'C', 'D', 'E', 'F'], 7);
     const todas = p.mano.repartidas.flat();
     expect(todas).toHaveLength(18);
     expect(new Set(todas.map((x) => `${x.numero}-${x.palo}`)).size).toBe(18);
@@ -494,7 +494,7 @@ describe('seis jugadores (redondo)', () => {
 
 describe('pica-pica', () => {
   const nombres = ['A', 'B', 'C', 'D', 'E', 'F'];
-  const config: Config = { jugadores: 6, puntosParaGanar: 30, cantos: 'sistema', picaPica: { desde: 5, hasta: 20 } };
+  const config: Config = { numPlayers: 6, puntosParaGanar: 30, cantos: 'sistema', picaPica: { desde: 5, hasta: 20 } };
 
   /** Termina la mano redonda con un no quiero y pasa a la siguiente. */
   function cerrarRedonda(p: Partida): Partida {

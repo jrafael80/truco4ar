@@ -15,7 +15,7 @@ export function MesaRedonda({
   abajo,
   yo = null,
   turno = null,
-  mano = null,
+  lead: lead = null,
   reparte = null,
   enfrente = false,
   tam = 'chica',
@@ -26,7 +26,7 @@ export function MesaRedonda({
   abajo: number;
   yo?: number | null;
   turno?: number | null;
-  mano?: number | null;
+  lead?: number | null;
   reparte?: number | null;
   /** Marcar con una línea a quién tiene enfrente cada uno (pica-pica). */
   enfrente?: boolean;
@@ -65,7 +65,7 @@ export function MesaRedonda({
           turno === i ? 'silla-turno' : '',
           yo === i ? 'silla-yo' : '',
         ].join(' ');
-        const etiquetas = [mano === i ? 'mano' : null, reparte === i ? 'reparte' : null].filter(Boolean);
+        const etiquetas = [lead === i ? 'mano' : null, reparte === i ? 'reparte' : null].filter(Boolean);
         const contenido = (
           <>
             <span className="silla-nombre">

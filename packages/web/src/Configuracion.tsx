@@ -46,7 +46,7 @@ export function Configuracion({
       <fieldset className="opciones opciones-3">
         <legend>Se juega a</legend>
         {([30, 24, 18] as const).map((p) => (
-          <Elegir key={p} valor={p} actual={config.puntosParaGanar} texto={`${p / 2} y ${p / 2}`} enviar={{ puntos: p }} />
+          <Elegir key={p} valor={p} actual={config.puntosParaGanar} texto={`${p / 2} y ${p / 2}`} enviar={{ pointsToWin: p }} />
         ))}
         <p className="nota opciones-nota">Malas y buenas.</p>
       </fieldset>

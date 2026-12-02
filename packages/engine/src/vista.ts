@@ -45,7 +45,7 @@ export interface Vista {
   mano: {
     numero: number;
     reparte: number;
-    mano: number;
+    lead: number;
     turno: number;
     bazas: Baza[];
     truco: EstadoTruco;
@@ -118,7 +118,7 @@ export function accionesPosibles(p: Partida, jugador: number): AccionesPosibles 
 export function vistaDe(p: Partida, jugador: number | null): Vista {
   const m = p.mano;
   if (m.duelos) return vistaPica(p, jugador);
-  return structuredClone({
+  return structuredClone<Vista>({
     yo: jugador,
     config: p.config,
     jugadores: p.nombres.map((nombre, i) => ({
@@ -131,7 +131,7 @@ export function vistaDe(p: Partida, jugador: number | null): Vista {
     mano: {
       numero: m.numero,
       reparte: m.reparte,
-      mano: m.mano,
+      lead: m.lead,
       turno: m.turno,
       bazas: m.bazas,
       truco: m.truco,

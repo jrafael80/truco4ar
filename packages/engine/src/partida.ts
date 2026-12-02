@@ -15,7 +15,7 @@ export type PuntosPartida = 18 | 24 | 30;
 export const PUNTOS_PARTIDA: readonly PuntosPartida[] = [18, 24, 30];
 
 export interface Config {
-  jugadores: 2 | 4 | 6;
+  numPlayers: 2 | 4 | 6;
   /** Siempre en malas y buenas: 9 y 9 (18), 12 y 12 (24) o 15 y 15 (30). */
   puntosParaGanar: PuntosPartida;
   /** Mazo sin sotas (36 cartas). */
@@ -118,7 +118,7 @@ export interface Mano {
   numero: number;
   reparte: number;
   /** Jugador mano: el siguiente al que reparte. */
-  mano: number;
+  lead: number;
   /** Cartas repartidas (para el tanto). */
   repartidas: Carta[][];
   /** Cartas que le quedan a cada jugador. */
@@ -191,7 +191,7 @@ function otro(e: Equipo): Equipo {
 }
 
 function cantidad(p: Partida): number {
-  return p.config.jugadores;
+  return p.config.numPlayers;
 }
 
 function bazaActual(m: Mano): Baza {
@@ -201,7 +201,7 @@ function bazaActual(m: Mano): Baza {
 /** Jugadores en orden de juego empezando por el mano. */
 function ordenDesdeMano(p: Partida): number[] {
   const n = cantidad(p);
-  return Array.from({ length: n }, (_, i) => (p.mano.mano + i) % n);
+  return Array.from({ length: n }, (_, i) => (p.mano.lead + i) % n);
 }
 
 function jugoEnPrimera(m: Mano, jugador: number): boolean {
@@ -215,8 +215,8 @@ function valorMano(m: Mano): number {
 // ---------------------------------------------------------------- creación
 
 export function crearPartida(config: Config, nombres: string[], semilla: number): Partida {
-  if (nombres.length !== config.jugadores) {
-    throw new Error(`Se esperaban ${config.jugadores} jugadores y hay ${nombres.length}`);
+  if (nombres.length !== config.numPlayers) {
+    throw new Error(`Se esperaban ${config.numPlayers} jugadores y hay ${nombres.length}`);
   }
   const p: Partida = {
     config,
@@ -228,7 +228,7 @@ export function crearPartida(config: Config, nombres: string[], semilla: number)
     mano: undefined as unknown as Mano,
   };
   // El que reparte la primera mano es el último asiento: el asiento 0 es mano.
-  repartir(p, config.jugadores - 1, 1);
+  repartir(p, config.numPlayers - 1, 1);
   return p;
 }
 
@@ -237,29 +237,29 @@ function repartir(p: Partida, reparte: number, numero: number): void {
   const anterior = p.mano as Mano | undefined;
   const [mazo, azar] = mezclar(crearMazo(p.config.sinSotas), p.azar);
   p.azar = azar;
-  const mano = (reparte + 1) % n;
+  const lead = (reparte + 1) % n;
   const repartidas: Carta[][] = Array.from({ length: n }, () => []);
   // Una carta por vez a cada jugador, empezando por el mano.
   for (let vuelta = 0; vuelta < 3; vuelta++) {
     for (let i = 0; i < n; i++) {
-      repartidas[(mano + i) % n]!.push(mazo[vuelta * n + i]!);
+      repartidas[(lead + i) % n]!.push(mazo[vuelta * n + i]!);
     }
   }
-  p.mano = manoNueva(numero, reparte, mano, repartidas);
+  p.mano = manoNueva(numero, reparte, lead, repartidas);
   if (tocaPicaPica(p, anterior)) {
     p.mano.duelos = PAREJAS_PICA.map(([a, b]) => crearDuelo(p, a, b));
   }
 }
 
-function manoNueva(numero: number, reparte: number, mano: number, repartidas: Carta[][]): Mano {
+function manoNueva(numero: number, reparte: number, lead: number, repartidas: Carta[][]): Mano {
   return {
     numero,
     reparte,
-    mano,
+    lead: lead,
     repartidas,
     enMano: repartidas.map((c) => [...c]),
     bazas: [{ jugadas: [], resultado: null }],
-    turno: mano,
+    turno: lead,
     truco: { nivel: 0, puedeSubir: null, pendiente: null },
     envido: { cadena: [], pendiente: null, resultado: null },
     flor: { cadena: [], pendiente: null, resultado: null },
@@ -274,7 +274,7 @@ function manoNueva(numero: number, reparte: number, mano: number, repartidas: Ca
 /** Se pica después de una mano redonda, si el que va ganando está dentro del rango. */
 export function tocaPicaPica(p: Partida, anterior: Mano | undefined): boolean {
   const r = p.config.picaPica;
-  if (p.config.jugadores !== 6 || !r || !anterior || anterior.duelos) return false;
+  if (p.config.numPlayers !== 6 || !r || !anterior || anterior.duelos) return false;
   const max = Math.max(p.puntos[0], p.puntos[1]);
   return max >= r.desde && max < r.hasta;
 }
@@ -282,11 +282,11 @@ export function tocaPicaPica(p: Partida, anterior: Mano | undefined): boolean {
 function crearDuelo(p: Partida, a: number, b: number): Duelo {
   const m = p.mano;
   const n = cantidad(p);
-  const distancia = (j: number) => (j - m.mano + n) % n;
+  const distancia = (j: number) => (j - m.lead + n) % n;
   // Es mano en el duelo el que está más cerca del mano de la mesa.
   const manoLocal = distancia(a) < distancia(b) ? 0 : 1;
   const duelo: Partida = {
-    config: { ...p.config, jugadores: 2, picaPica: null },
+    config: { ...p.config, numPlayers: 2, picaPica: null },
     nombres: [p.nombres[a]!, p.nombres[b]!],
     puntos: [p.puntos[0], p.puntos[1]],
     ganador: null,
@@ -624,8 +624,8 @@ export function aplicar(partida: Partida, a: Accion): Resultado {
 
 function jugarCarta(p: Partida, jugador: number, carta: Carta): void {
   const m = p.mano;
-  const mano = m.enMano[jugador]!;
-  mano.splice(mano.findIndex((c) => mismaCarta(c, carta)), 1);
+  const held = m.enMano[jugador]!;
+  held.splice(held.findIndex((c) => mismaCarta(c, carta)), 1);
   const baza = bazaActual(m);
   baza.jugadas.push({ jugador, carta });
   m.eventos.push({ tipo: 'carta', jugador, carta });
@@ -642,7 +642,7 @@ function jugarCarta(p: Partida, jugador: number, carta: Carta): void {
 
   const ganador = ganadorMano(
     m.bazas.map((b) => b.resultado!),
-    equipoDe(m.mano),
+    equipoDe(m.lead),
   );
   if (ganador !== null) {
     if (p.config.cantos === 'voz') {
