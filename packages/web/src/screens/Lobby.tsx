@@ -2,9 +2,9 @@ import type { Room } from '@colyseus/sdk';
 import type { TableInfo, TableOptions } from '@truco/engine';
 import { QRCodeSVG } from 'qrcode.react';
 import { useState } from 'react';
-import { Settings } from './Configuracion.tsx';
-import { RoundTable } from './MesaRedonda.tsx';
-import { gameLengthText } from './textos.ts';
+import { Settings } from '../components/Settings.tsx';
+import { RoundTable } from '../components/RoundTable.tsx';
+import { gameLengthText } from '../texts.ts';
 
 /** Equipo que le tocaría a cada silla si se empieza ahora: alternado entre los sentados, en orden. */
 export function predictedTeams(seats: TableInfo['seats']): (0 | 1 | null)[] {

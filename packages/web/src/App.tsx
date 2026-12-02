@@ -1,11 +1,11 @@
 import type { Room } from '@colyseus/sdk';
 import type { TableInfo } from '@truco/engine';
 import { useEffect, useRef, useState } from 'react';
-import { errorMessage, forget, reconnectSaved, joinAsScreenDevice } from './conexion.ts';
-import { Lobby } from './Espera.tsx';
-import { Home } from './Inicio.tsx';
-import { Table } from './Mesa.tsx';
-import { Board } from './Tablero.tsx';
+import { errorMessage, forget, reconnectSaved, joinAsScreenDevice } from './connection.ts';
+import { Lobby } from './screens/Lobby.tsx';
+import { Home } from './screens/Home.tsx';
+import { Table } from './screens/Table.tsx';
+import { Board } from './screens/Board.tsx';
 
 const params = new URLSearchParams(location.search);
 const linkCode = params.get('table')?.toUpperCase() ?? '';

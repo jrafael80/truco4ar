@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Room } from '@colyseus/sdk';
-import { createTable, errorMessage, savedName, joinTable, joinAsScreenDevice } from './conexion.ts';
-import { SuitIcon } from './Carta.tsx';
+import { createTable, errorMessage, savedName, joinTable, joinAsScreenDevice } from '../connection.ts';
+import { SuitIcon } from '../components/Card.tsx';
 
 export function Home({ initialCode: initialCode, onEnter: onEnter }: { initialCode: string; onEnter: (r: Room) => void }) {
   const [name, setName] = useState(savedName());

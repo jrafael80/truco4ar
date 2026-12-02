@@ -1,6 +1,6 @@
 // Lo que cada jugador puede ver y hacer. Nunca incluye las cartas de los demás.
 
-import { type Card, tanto } from './cartas.ts';
+import { type Card, tanto } from './cards.ts';
 import {
   type Action,
   type Trick,
@@ -13,10 +13,12 @@ import {
   type GameEvent,
   type Hand,
   type Game,
+} from './types.ts';
+import {
   duelOf,
   teamOf,
   validate,
-} from './partida.ts';
+} from './game.ts';
 
 export interface AvailableActions {
   playCard: boolean;

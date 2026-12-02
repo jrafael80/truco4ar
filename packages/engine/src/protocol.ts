@@ -1,7 +1,7 @@
 // Mensajes entre el servidor y la web. Solo tipos.
 
-import type { Action, Config } from './partida.ts';
-import type { View } from './vista.ts';
+import type { Action, Config } from './types.ts';
+import type { View } from './view.ts';
 
 /** Lo que el servidor le manda a cada cliente (mensaje "mesa") cada vez que algo cambia. */
 export interface TableInfo {

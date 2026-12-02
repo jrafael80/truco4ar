@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import type { Card, Rank, Suit } from './cartas.ts';
+import type { Card, Rank, Suit } from './cards.ts';
 import {
   type Action,
   type Config,
   type Game,
+} from './types.ts';
+import {
   applyAction,
   createGame,
   handWinner,
   resolveTrick,
-} from './partida.ts';
-import { viewFor } from './vista.ts';
+} from './game.ts';
+import { viewFor } from './view.ts';
 
 const c = (number: Rank, suit: Suit): Card => ({ number: number, suit: suit });
 

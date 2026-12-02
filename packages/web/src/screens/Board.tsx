@@ -2,13 +2,13 @@
 
 import type { Team, TableInfo, View } from '@truco/engine';
 import { QRCodeSVG } from 'qrcode.react';
-import { Card } from './Carta.tsx';
-import { RoundTable } from './MesaRedonda.tsx';
-import { TallyMarks } from './Palitos.tsx';
-import { predictedTeams } from './Espera.tsx';
-import { EveryonesTanto, envidoWinner } from './Anotador.tsx';
-import { currentStamp } from './Mesa.tsx';
-import { scoreLabel, scoreEntryText, eventText, gameLengthText } from './textos.ts';
+import { Card } from '../components/Card.tsx';
+import { RoundTable } from '../components/RoundTable.tsx';
+import { TallyMarks } from '../components/TallyMarks.tsx';
+import { predictedTeams } from './Lobby.tsx';
+import { EveryonesTanto, envidoWinner } from '../components/ScoreSheet.tsx';
+import { currentStamp } from './Table.tsx';
+import { scoreLabel, scoreEntryText, eventText, gameLengthText } from '../texts.ts';
 
 function teamNames(v: View | null, info: TableInfo, eq: Team): string {
   const names = v && !v.pica

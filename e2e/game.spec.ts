@@ -1,6 +1,6 @@
 import { type Browser, type Page, expect, test } from '@playwright/test';
 
-const SCREENSHOTS = 'e2e/capturas';
+const SCREENSHOTS = 'e2e/screenshots';
 
 async function player(browser: Browser): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });

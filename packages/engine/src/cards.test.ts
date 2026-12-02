@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Card, type Rank, type Suit, createDeck, tanto, trucoValue } from './cartas.ts';
+import { type Card, type Rank, type Suit, createDeck, tanto, trucoValue } from './cards.ts';
 
 const c = (number: Rank, suit: Suit): Card => ({ number: number, suit: suit });
 

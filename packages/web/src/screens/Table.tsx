@@ -1,11 +1,11 @@
 import type { Room } from '@colyseus/sdk';
 import { useState } from 'react';
 import type { ClientAction, ScoreEntry, Trick, Team, TableInfo, View } from '@truco/engine';
-import { ScoreSheet } from './Anotador.tsx';
-import { Card } from './Carta.tsx';
-import { RoundTable } from './MesaRedonda.tsx';
-import { TallyMarks } from './Palitos.tsx';
-import { TRUCO_SHOUT, ENVIDO_NAME, FLOR_NAME, TRUCO_NAME, florText, scoreLabel, gameLengthText, scoreEntryText, envidoText, eventText, handEndText } from './textos.ts';
+import { ScoreSheet } from '../components/ScoreSheet.tsx';
+import { Card } from '../components/Card.tsx';
+import { RoundTable } from '../components/RoundTable.tsx';
+import { TallyMarks } from '../components/TallyMarks.tsx';
+import { TRUCO_SHOUT, ENVIDO_NAME, FLOR_NAME, TRUCO_NAME, florText, scoreLabel, gameLengthText, scoreEntryText, envidoText, eventText, handEndText } from '../texts.ts';
 
 export function Table({ info, room }: { info: TableInfo; room: Room }) {
   const v = info.view!;
