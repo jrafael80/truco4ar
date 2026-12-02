@@ -6,7 +6,7 @@ function withArticle(c: Card): string {
   return `${c.number === 10 ? 'la' : 'el'} ${cardName(c)}`;
 }
 
-/** "15 y 15": la partida siempre va en malas y buenas. */
+/** "15 y 15": the game always goes in malas and buenas. */
 export function gameLengthText(total: number): string {
   return `${total / 2} y ${total / 2}`;
 }
@@ -106,7 +106,7 @@ export function florText(v: View, myTeam: 0 | 1): string | null {
   return `Flor: ${who} ${r.points} puntos (${tantos})`;
 }
 
-/** "Nosotros: mano 2, envido 2." (y lo del otro equipo, si sumó algo) */
+/** "Nosotros: mano 2, envido 2." (and the other team's points, if any) */
 export function scoreEntryText(v: View, teamName: (eq: 0 | 1) => string): string | null {
   const a = v.hand.scoreEntry;
   if (!a) return null;
@@ -115,7 +115,7 @@ export function scoreEntryText(v: View, teamName: (eq: 0 | 1) => string): string
     ['envido', a.envido],
     ['flor', a.flor],
   ] as const;
-  // El equipo que ganó la mano primero; el que no sumó nada no se nombra.
+  // The team that won the hand first; a team that scored nothing is left out.
   const firstTeam = a.truco[0] > 0 ? 0 : 1;
   return ([firstTeam, (1 - firstTeam) as 0 | 1] as const)
     .map((eq) => {

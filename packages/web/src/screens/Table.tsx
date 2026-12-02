@@ -9,7 +9,7 @@ import { TRUCO_SHOUT, ENVIDO_NAME, FLOR_NAME, TRUCO_NAME, florText, scoreLabel, 
 
 export function Table({ info, room }: { info: TableInfo; room: Room }) {
   const v = info.view!;
-  // En el pica-pica la vista es la de mi duelo: yo es mi lugar en el duelo.
+  // In pica-pica the view is my duel's: `me` is my place in the duel.
   const me = v.me;
   const seatOf = (i: number) => (v.pica ? v.pica.seats[i]! : i);
   const myTeam: Team = me === null ? 0 : ((me % 2) as Team);
@@ -17,10 +17,10 @@ export function Table({ info, room }: { info: TableInfo; room: Room }) {
   const a = v.actions;
   const m = v.hand;
 
-  // Con una pantalla compartida conectada, el celular muestra solo la mano (salvo que se pida ver la mesa).
+  // With a shared screen connected, the phone shows only the hand (unless the table is requested).
   const [showTable, setShowTable] = useState(false);
   const handOnly = info.hasScreen && !showTable;
-  // Modo puntos declarados
+  // Declared points mode
   const [confirming, setConfirming] = useState<'close' | 'fold' | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const byVoice = v.config.callMode === 'voice';
@@ -313,7 +313,7 @@ function statusText(v: View, me: number | null): string {
   return `Juega ${v.players[m.turn]?.name}`;
 }
 
-/** Mano de pica-pica: contra quién juego y cómo van los otros duelos. */
+/** Pica-pica hand: who I play against and how the other duels are going. */
 function PicaNotice({ v }: { v: View }) {
   const pica = v.pica!;
   const rival = v.players[1 - (v.me ?? 0)]?.name;

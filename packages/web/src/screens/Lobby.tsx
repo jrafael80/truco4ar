@@ -6,7 +6,7 @@ import { Settings } from '../components/Settings.tsx';
 import { RoundTable } from '../components/RoundTable.tsx';
 import { gameLengthText } from '../texts.ts';
 
-/** Equipo que le tocaría a cada silla si se empieza ahora: alternado entre los sentados, en orden. */
+/** Team each seat would get if the game started now: alternating among those seated, in order. */
 export function predictedTeams(seats: TableInfo['seats']): (0 | 1 | null)[] {
   let k = 0;
   return seats.map((a) => (a ? ((k++ % 2) as 0 | 1) : null));

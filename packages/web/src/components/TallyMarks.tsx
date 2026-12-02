@@ -1,8 +1,8 @@
-// Los puntos con palitos, como se anotan en el papel. Siempre 3 grupos para las
-// malas y 3 para las buenas:
-//   a 15 y 15: grupos de 5, un cuadrado con la diagonal;
-//   a 12 y 12: grupos de 4, un cuadrado;
-//   a 9 y 9:   grupos de 3, un triángulo.
+// Points as tally marks, the way they are written on paper. Always 3 groups for
+// the malas and 3 for the buenas:
+//   15 and 15: groups of 5, a square with its diagonal;
+//   12 and 12: groups of 4, a square;
+//   9 and 9:   groups of 3, a triangle.
 
 type Segment = [number, number, number, number];
 

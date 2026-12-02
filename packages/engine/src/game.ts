@@ -4,7 +4,7 @@ import { shuffle } from './random.ts';
 import { type Card, createDeck, sameCard, tanto, florTanto, hasFlor, trucoValue } from './cards.ts';
 import { type Action, type Config, type Duel, ENVIDO_CALLS, type EndReason, type EnvidoCall, type EnvidoResult, FLOR_CALLS, type FlorCall, type FlorResult, type Game, type Hand, PICA_PAIRS, type Result, type ScoreEntry, type Team, type Trick } from './types.ts';
 
-// ---------------------------------------------------------------- utilidades
+// ---------------------------------------------------------------- helpers
 
 export function teamOf(player: number): Team {
   return (player % 2) as Team;
@@ -22,7 +22,7 @@ function currentTrick(m: Hand): Trick {
   return m.tricks[m.tricks.length - 1]!;
 }
 
-/** Jugadores en orden de juego empezando por el mano. */
+/** Players in playing order, starting with mano. */
 function orderFromLead(p: Game): number[] {
   const n = playerCount(p);
   return Array.from({ length: n }, (_, i) => (p.hand.lead + i) % n);
@@ -36,7 +36,7 @@ function handValue(m: Hand): number {
   return m.truco.level === 0 ? 1 : m.truco.level + 1;
 }
 
-// ---------------------------------------------------------------- creación
+// ---------------------------------------------------------------- creation
 
 export function createGame(config: Config, names: string[], seed: number): Game {
   if (names.length !== config.numPlayers) {
@@ -48,10 +48,10 @@ export function createGame(config: Config, names: string[], seed: number): Game 
     points: [0, 0],
     winner: null,
     rngState: seed >>> 0,
-    // se completa en repartir()
+    // set in deal()
     hand: undefined as unknown as Hand,
   };
-  // El que reparte la primera mano es el último asiento: el asiento 0 es mano.
+  // The dealer of the first hand is the last seat: seat 0 is mano.
   deal(p, config.numPlayers - 1, 1);
   return p;
 }
@@ -63,7 +63,7 @@ function deal(p: Game, dealer: number, handNumber: number): void {
   p.rngState = rngState;
   const lead = (dealer + 1) % n;
   const dealt: Card[][] = Array.from({ length: n }, () => []);
-  // Una carta por vez a cada jugador, empezando por el mano.
+  // One card at a time to each player, starting with mano.
   for (let round = 0; round < 3; round++) {
     for (let i = 0; i < n; i++) {
       dealt[(lead + i) % n]!.push(deck[round * n + i]!);
@@ -95,7 +95,7 @@ function newHand(handNumber: number, dealer: number, lead: number, dealt: Card[]
   };
 }
 
-/** Se pica después de una mano redonda, si el que va ganando está dentro del rango. */
+/** Pica-pica follows a round hand when the leading team's score is inside the range. */
 export function isPicaHand(p: Game, previous: Hand | undefined): boolean {
   const r = p.config.picaPica;
   if (p.config.numPlayers !== 6 || !r || !previous || previous.duels) return false;
@@ -107,7 +107,7 @@ function createDuel(p: Game, a: number, b: number): Duel {
   const m = p.hand;
   const n = playerCount(p);
   const distance = (j: number) => (j - m.lead + n) % n;
-  // Es mano en el duelo el que está más cerca del mano de la mesa.
+  // The mano of the duel is the player closest to the table's mano.
   const localLead = distance(a) < distance(b) ? 0 : 1;
   const duel: Game = {
     config: { ...p.config, numPlayers: 2, picaPica: null },
@@ -120,7 +120,7 @@ function createDuel(p: Game, a: number, b: number): Duel {
   return { seats: [a, b], game: duel, startScore: [p.points[0], p.points[1]] };
 }
 
-/** El duelo de un asiento y su lugar en él. */
+/** The duel of a seat and its place in it. */
 export function duelOf(m: Hand, player: number): { duel: Duel; local: 0 | 1 } | null {
   for (const duel of m.duels ?? []) {
     const local = duel.seats.indexOf(player);
@@ -129,7 +129,7 @@ export function duelOf(m: Hand, player: number): { duel: Duel; local: 0 | 1 } | 
   return null;
 }
 
-/** Suma a la partida lo que va dando cada duelo y cierra la mano cuando terminan todos. */
+/** Adds what each duel scores to the game and ends the hand when all duels end. */
 function syncPica(p: Game): void {
   const m = p.hand;
   const duels = m.duels!;
@@ -150,9 +150,9 @@ function syncPica(p: Game): void {
   }
 }
 
-// ---------------------------------------------------------------- validación
+// ---------------------------------------------------------------- validation
 
-/** Devuelve un mensaje de error si la acción no vale, o null si vale. */
+/** Returns an error message if the action is invalid, or null if it is valid. */
 export function validate(p: Game, a: Action): string | null {
   const m = p.hand;
   if (a.kind === 'nextHand') {
@@ -160,7 +160,7 @@ export function validate(p: Game, a: Action): string | null {
     if (!m.end) return 'La mano todavía no terminó';
     return null;
   }
-  const voz = p.config.callMode === 'voice';
+  const voiceGame = p.config.callMode === 'voice';
   if (m.duels && a.kind === 'recordScore') {
     const d = Number.isInteger(a.player) ? duelOf(m, a.player) : null;
     if (!d) return 'Jugador inválido';
@@ -173,7 +173,7 @@ export function validate(p: Game, a: Action): string | null {
   if (!['playCard', 'callTruco', 'callEnvido', 'callFlor', 'respond', 'fold', 'closeHand'].includes(a.kind)) {
     return 'Acción desconocida';
   }
-  if (voz && ['callTruco', 'callEnvido', 'callFlor', 'respond'].includes(a.kind)) {
+  if (voiceGame && ['callTruco', 'callEnvido', 'callFlor', 'respond'].includes(a.kind)) {
     return 'En esta mesa los cantos son a viva voz';
   }
   if (!Number.isInteger(a.player) || a.player < 0 || a.player >= playerCount(p)) {
@@ -195,11 +195,11 @@ export function validate(p: Game, a: Action): string | null {
       return null;
     }
     case 'closeHand':
-      if (!voz) return 'En esta mesa la mano se cierra con los cantos';
+      if (!voiceGame) return 'En esta mesa la mano se cierra con los cantos';
       return null;
     case 'fold': {
-      // Con puntos declarados se canta en voz alta: cualquiera puede irse al mazo en cualquier momento.
-      if (voz) return null;
+      // With declared points calls are made out loud: anyone can fold at any time.
+      if (voiceGame) return null;
       if (callPending) return 'Hay un canto esperando respuesta';
       if (m.turn !== a.player) return 'No es tu turno';
       return null;
@@ -209,7 +209,7 @@ export function validate(p: Game, a: Action): string | null {
       if (m.flor.pending) return 'Primero hay que responder la flor';
       const pending = m.truco.pending;
       if (pending) {
-        // Responder subiendo: lo hace el equipo que recibió el canto.
+        // Answering by raising: done by the team that received the call.
         if (pending.team === eq) return 'Tu equipo ya cantó';
         if (pending.level === 3) return 'No se puede subir más que vale cuatro';
         return null;
@@ -228,13 +228,13 @@ export function validate(p: Game, a: Action): string | null {
       if (playedInFirstTrick(m, a.player)) return 'Ya tiraste tu carta en la primera';
       const env = m.envido;
       if (env.pending) {
-        // Subir el envido: lo hace el equipo que lo recibió.
+        // Raising the envido: done by the team that received it.
         if (env.pending.team === eq) return 'Tu equipo ya cantó';
         return canExtendChain(env.chain, a.call);
       }
       const pending = m.truco.pending;
       if (pending) {
-        // El envido está primero: se puede contestar el truco con envido.
+        // Envido goes first: truco can be answered with envido.
         if (pending.team === eq) return 'Tu equipo cantó truco';
         if (pending.level !== 1) return 'Ya no se puede cantar envido';
         return null;
@@ -320,13 +320,13 @@ function canExtendChain(chain: EnvidoCall[], call: EnvidoCall): string | null {
   if (call === 'realEnvido') {
     return chain.includes('realEnvido') ? 'Ya se cantó real envido' : null;
   }
-  // canto === 'envido'
+  // call === 'envido'
   if (chain.includes('realEnvido')) return 'Después de real envido no va envido';
   if (chain.filter((c) => c === 'envido').length >= 2) return 'Ya se cantó envido dos veces';
   return null;
 }
 
-// ---------------------------------------------------------------- aplicación
+// ---------------------------------------------------------------- applying actions
 
 export function applyAction(game: Game, a: Action): Result {
   const error = validate(game, a);
@@ -374,7 +374,7 @@ export function applyAction(game: Game, a: Action): Result {
       const eq = teamOf(a.player);
       const pending = m.truco.pending;
       if (pending) {
-        // Subir equivale a querer lo anterior.
+        // Raising means accepting the previous call.
         m.truco.level = pending.level;
         m.truco.canRaise = eq;
       }
@@ -394,7 +394,7 @@ export function applyAction(game: Game, a: Action): Result {
       const eq = teamOf(a.player);
       m.events.push({ kind: 'flor', player: a.player, call: a.call });
       if (a.call === 'flor') {
-        // La flor anula el envido.
+        // Flor cancels the envido.
         m.envido.pending = null;
         m.envido.chain = [];
       }
@@ -420,7 +420,7 @@ export function applyAction(game: Game, a: Action): Result {
           const points = chain.at(-1) === 'contraflorAlResto' ? faltaPoints(p) : 6;
           resolveFlor(p, { accepted: true, winner: winner, points: points, tantos });
         } else {
-          // Achicarse ante la flor o no querer la contraflor.
+          // Backing down against flor, or declining the contraflor.
           const points = chain.at(-1) === 'contraflorAlResto' && chain.includes('contraflor') ? 6 : 4;
           resolveFlor(p, { accepted: false, winner: caller, points: points, tantos: null });
         }
@@ -437,7 +437,7 @@ export function applyAction(game: Game, a: Action): Result {
           m.truco.level = pending.level;
           m.truco.canRaise = teamOf(a.player);
         } else {
-          // No querido: el que cantó se lleva lo que valía antes del canto.
+          // Declined: the caller gets what the hand was worth before the call.
           endHand(p, pending.team, pending.level, 'declined');
         }
       }
@@ -459,7 +459,7 @@ function playCard(p: Game, player: number, card: Card): void {
     return;
   }
 
-  // Baza completa
+  // Trick complete
   const { result: result, opener: opener } = resolveTrick(trick);
   trick.result = result;
   m.events.push({ kind: 'trick', number: m.tricks.length, result: result });
@@ -470,7 +470,7 @@ function playCard(p: Game, player: number, card: Card): void {
   );
   if (winner !== null) {
     if (p.config.callMode === 'voice') {
-      // A viva voz: el sistema no sabe lo que se cantó; se anota al final.
+      // By voice: the app doesn't know what was called; it is recorded at the end.
       m.toScore = { reason: 'tricks', suggestedWinner: winner, player: null };
     } else {
       endHand(p, winner, handValue(m), 'tricks');
@@ -481,7 +481,7 @@ function playCard(p: Game, player: number, card: Card): void {
   m.turn = opener;
 }
 
-/** Quién gana la baza y quién abre la siguiente. */
+/** Who wins the trick and who opens the next one. */
 export function resolveTrick(trick: Trick): { result: Team | 'parda'; opener: number } {
   const max = Math.max(...trick.plays.map((j) => trucoValue(j.card)));
   const top = trick.plays.filter((j) => trucoValue(j.card) === max);
@@ -491,7 +491,7 @@ export function resolveTrick(trick: Trick): { result: Team | 'parda'; opener: nu
   return { result: result, opener: opener };
 }
 
-/** Ganador de la mano según los resultados de las bazas jugadas, o null si sigue. */
+/** Winner of the hand from the results of the tricks played, or null if it goes on. */
 export function handWinner(r: (Team | 'parda')[], leadTeam: Team): Team | null {
   const won = [0, 1].map((e) => r.filter((x) => x === e).length);
   if (won[0]! >= 2) return 0;
@@ -503,10 +503,10 @@ export function handWinner(r: (Team | 'parda')[], leadTeam: Team): Team | null {
     if (b3 === undefined) return null;
     return b3 === 'parda' ? leadTeam : b3;
   }
-  // b1 lo ganó un equipo
+  // b1 was won by a team
   if (b2 === 'parda') return b1!;
   if (b3 === undefined) return null;
-  // Uno y uno: si la tercera es parda, gana el de la primera.
+  // One each: if the third is parda, the winner of the first wins.
   return b3 === 'parda' ? b1! : b3;
 }
 
@@ -537,7 +537,7 @@ function resolveEnvido(p: Game, accept: boolean): void {
   } else {
     const tantos = m.dealt.map(tanto);
     const best = Math.max(...tantos);
-    // Empate: gana el más mano.
+    // Tie: the player closest to mano wins.
     const winningPlayer = orderFromLead(p).find((j) => tantos[j] === best)!;
     result = {
       accepted: true,
@@ -577,7 +577,7 @@ function endHand(p: Game, winner: Team, points: number, reason: EndReason): void
 function recordScore(p: Game, player: number, n: ScoreEntry): void {
   const m = p.hand;
   const total = (x: ScoreEntry, eq: Team) => x.truco[eq] + x.envido[eq] + x.flor[eq];
-  // Corrección: se descuenta lo anotado antes.
+  // Correction: subtract what was recorded before.
   if (m.scoreEntry) {
     p.points[0] -= total(m.scoreEntry, 0);
     p.points[1] -= total(m.scoreEntry, 1);
@@ -593,7 +593,7 @@ function recordScore(p: Game, player: number, n: ScoreEntry): void {
   const handWinner: Team = scoreEntry.truco[0] > 0 ? 0 : 1;
   m.end = { winner: handWinner, points: scoreEntry.truco[handWinner], reason: 'scored' };
   m.events.push({ kind: 'scored', player: player, scoreEntry: scoreEntry });
-  // Envido y flor se cuentan primero: si con ellos alguien llega, gana ese equipo.
+  // Envido and flor count first: if they take a team to the target, that team wins.
   const target = p.config.pointsToWin;
   const beforeHand: [number, number] = [p.points[0] - scoreEntry.truco[0], p.points[1] - scoreEntry.truco[1]];
   if (beforeHand[0] >= target) p.winner = 0;

@@ -7,7 +7,7 @@ export type EnvidoCall = 'envido' | 'realEnvido' | 'faltaEnvido';
 export const ENVIDO_CALLS: readonly EnvidoCall[] = ['envido', 'realEnvido', 'faltaEnvido'];
 export type FlorCall = 'flor' | 'contraflor' | 'contraflorAlResto';
 export const FLOR_CALLS: readonly FlorCall[] = ['flor', 'contraflor', 'contraflorAlResto'];
-/** 0: sin truco, 1: truco, 2: retruco, 3: vale cuatro */
+/** 0: no truco, 1: truco, 2: retruco, 3: vale cuatro */
 export type TrucoLevel = 0 | 1 | 2 | 3;
 
 export type GamePoints = 18 | 24 | 30;
@@ -15,31 +15,31 @@ export const GAME_POINTS: readonly GamePoints[] = [18, 24, 30];
 
 export interface Config {
   numPlayers: 2 | 4 | 6;
-  /** Siempre en malas y buenas: 9 y 9 (18), 12 y 12 (24) o 15 y 15 (30). */
+  /** Always malas and buenas: 9 and 9 (18), 12 and 12 (24) or 15 and 15 (30). */
   pointsToWin: GamePoints;
-  /** Mazo sin sotas (36 cartas). */
+  /** Deck without sotas (36 cards). */
   noSotas?: boolean;
-  /** Se juega con flor. */
+  /** Played with flor. */
   flor?: boolean;
   /**
-   * Solo con 6: se alterna una mano redonda y una de pica-pica (tres duelos
-   * contra el de enfrente) mientras el que va ganando tiene entre `desde` y
-   * `hasta` puntos (sin incluir `hasta`).
+   * Only with 6: a round hand and a pica-pica hand (three duels against the
+   * opposite player) alternate while the leading team has between `from` and
+   * `to` points (`to` excluded).
    */
   picaPica?: { from: number; to: number } | null;
   /**
-   * 'sistema' (canto declarado): los cantos se tocan en el celular y el sistema calcula los puntos.
-   * 'voz' (puntos declarados): se canta en voz alta; el sistema maneja las cartas y al final de la mano se anotan los puntos.
+   * 'buttons' (declared calls): calls are tapped on the phone and the app computes the points.
+   * 'voice' (declared points): calls are made out loud; the app handles the cards and the points are recorded at the end of the hand.
    */
   callMode?: 'buttons' | 'voice';
 }
 
 /**
- * Lo que se anota al final de una mano en el modo a viva voz, como en el papel:
- * los puntos de cada equipo [equipo 0, equipo 1] en cada juego.
+ * What is recorded at the end of a hand in voice mode, like on paper:
+ * each team's points [team 0, team 1] for each game.
  */
 export interface ScoreEntry {
-  /** La mano (truco): la gana un solo equipo, de 1 a 4. */
+  /** The hand (truco): won by a single team, 1 to 4. */
   truco: [number, number];
   envido: [number, number];
   flor: [number, number];
@@ -54,16 +54,16 @@ export interface Play {
 
 export interface Trick {
   plays: Play[];
-  /** null mientras se juega */
+  /** null while being played */
   result: Team | 'parda' | null;
 }
 
 export interface TrucoState {
-  /** Nivel querido (o 0 si no se cantó o no se quiso todavía). */
+  /** Accepted level (or 0 if not called or not accepted yet). */
   level: TrucoLevel;
-  /** Equipo que quiso el último canto: es el único que puede subir. */
+  /** Team that accepted the last call: the only one that can raise. */
   canRaise: Team | null;
-  /** Canto esperando respuesta. */
+  /** Call waiting for an answer. */
   pending: { level: 1 | 2 | 3; team: Team; player: number } | null;
 }
 
@@ -71,23 +71,23 @@ export interface EnvidoResult {
   accepted: boolean;
   winner: Team;
   points: number;
-  /** Tanto de cada jugador (solo si se quiso). */
+  /** Each player's tanto (only if accepted). */
   tantos: number[] | null;
 }
 
 export interface EnvidoState {
   chain: EnvidoCall[];
-  /** Equipo y jugador del último canto, si está esperando respuesta. */
+  /** Team and player of the last call, if it is waiting for an answer. */
   pending: { team: Team; player: number } | null;
   result: EnvidoResult | null;
 }
 
 export interface FlorResult {
-  /** true si se comparó (contraflor querida). */
+  /** true if flores were compared (contraflor accepted). */
   accepted: boolean;
   winner: Team;
   points: number;
-  /** Tanto de flor de cada jugador (null si no tiene), solo si se comparó. */
+  /** Each player's flor tanto (null without flor), only if compared. */
   tantos: (number | null)[] | null;
 }
 
@@ -116,11 +116,11 @@ export type EndReason = 'tricks' | 'declined' | 'fold' | 'gameOver' | 'scored' |
 export interface Hand {
   number: number;
   dealer: number;
-  /** Jugador mano: el siguiente al que reparte. */
+  /** The mano player: the one after the dealer. */
   lead: number;
-  /** Cartas repartidas (para el tanto). */
+  /** Cards dealt (for the tanto). */
   dealt: Card[][];
-  /** Cartas que le quedan a cada jugador. */
+  /** Cards each player still holds. */
   inHand: Card[][];
   tricks: Trick[];
   turn: number;
@@ -129,27 +129,27 @@ export interface Hand {
   flor: FlorState;
   end: { winner: Team; points: number; reason: EndReason } | null;
   /**
-   * Puntos declarados: la mano terminó y falta anotar los puntos.
-   * ganadorSugerido: por las bazas, o el rival de quien se fue al mazo.
+   * Declared points: the hand ended and the points still have to be recorded.
+   * suggestedWinner: from the tricks, or the rival of whoever folded.
    */
   toScore: { reason: 'tricks' | 'fold' | 'close'; suggestedWinner: Team | null; player: number | null } | null;
-  /** Modo a viva voz: lo anotado (se puede corregir hasta la mano siguiente). */
+  /** Voice mode: what was recorded (it can be corrected until the next hand). */
   scoreEntry: ScoreEntry | null;
   events: GameEvent[];
-  /** Mano de pica-pica: un duelo por pareja de enfrentados. null en redondo. */
+  /** Pica-pica hand: one duel per pair of opposite players. null in a round hand. */
   duels: Duel[] | null;
 }
 
-/** Un duelo del pica-pica: un mano a mano completo entre dos asientos enfrentados. */
+/** A pica-pica duel: a full one-on-one hand between two opposite seats. */
 export interface Duel {
-  /** [asiento del equipo 0, asiento del equipo 1]. En el duelo son los jugadores 0 y 1. */
+  /** [team 0 seat, team 1 seat]. In the duel they are players 0 and 1. */
   seats: [number, number];
   game: Game;
-  /** Puntos de la partida al empezar la mano. */
+  /** Game score when the hand started. */
   startScore: [number, number];
 }
 
-/** Enfrentados en la mesa de seis, con el del equipo 0 primero. */
+/** Opposite players at a table of six, team 0 first. */
 export const PICA_PAIRS: readonly [number, number][] = [
   [0, 3],
   [4, 1],
@@ -162,7 +162,7 @@ export interface Game {
   points: [number, number];
   winner: Team | null;
   hand: Hand;
-  /** Estado del generador aleatorio. */
+  /** Random generator state. */
   rngState: number;
 }
 

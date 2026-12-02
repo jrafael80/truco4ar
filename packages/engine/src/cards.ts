@@ -1,4 +1,4 @@
-// Baraja española de 40 cartas, jerarquía del truco y tanto del envido.
+// Spanish 40-card deck, truco ranking and envido tanto.
 
 export type Suit = 'swords' | 'clubs' | 'coins' | 'cups';
 export type Rank = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 10 | 11 | 12;
@@ -11,7 +11,7 @@ export interface Card {
 export const SUITS: readonly Suit[] = ['swords', 'clubs', 'coins', 'cups'];
 export const RANKS: readonly Rank[] = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
 
-/** 40 cartas (sin 8 ni 9). Sin sotas, 36: se sacan los 10 porque valen poco. */
+/** 40 cards (no 8s or 9s). Without sotas, 36: the 10s are removed because they are worth little. */
 export function createDeck(noSotas = false): Card[] {
   const ranks = noSotas ? RANKS.filter((n) => n !== 10) : RANKS;
   return SUITS.flatMap((suit) => ranks.map((number) => ({ suit: suit, number: number })));
@@ -21,7 +21,7 @@ export function sameCard(a: Card, b: Card): boolean {
   return a.suit === b.suit && a.number === b.number;
 }
 
-/** Valor de la carta para el truco: más alto gana. Cartas del mismo valor empatan. */
+/** Card value for truco: higher wins. Cards with the same value tie. */
 export function trucoValue(c: Card): number {
   if (c.number === 1 && c.suit === 'swords') return 14;
   if (c.number === 1 && c.suit === 'clubs') return 13;
@@ -30,23 +30,23 @@ export function trucoValue(c: Card): number {
   switch (c.number) {
     case 3: return 10;
     case 2: return 9;
-    case 1: return 8; // anchos falsos: oro y copa
+    case 1: return 8; // false aces: coins and cups
     case 12: return 7;
     case 11: return 6;
     case 10: return 5;
-    case 7: return 4; // bastos y copas
+    case 7: return 4; // clubs and cups
     case 6: return 3;
     case 5: return 2;
     case 4: return 1;
   }
 }
 
-/** Valor de la carta para el envido: figuras valen 0. */
+/** Card value for envido: face cards are worth 0. */
 export function envidoValue(c: Card): number {
   return c.number >= 10 ? 0 : c.number;
 }
 
-/** Tanto de una mano de cartas (las 3 repartidas). */
+/** Tanto of a hand of cards (the 3 dealt). */
 export function tanto(cards: readonly Card[]): number {
   let best = 0;
   for (const suit of SUITS) {
@@ -62,12 +62,12 @@ export function tanto(cards: readonly Card[]): number {
   return Math.max(0, ...cards.map(envidoValue));
 }
 
-/** Flor: las tres cartas del mismo palo. */
+/** Flor: all three cards of the same suit. */
 export function hasFlor(cards: readonly Card[]): boolean {
   return cards.length === 3 && cards.every((c) => c.suit === cards[0]!.suit);
 }
 
-/** Tanto de la flor: 20 más las tres cartas (figuras 0). null si no hay flor. */
+/** Flor tanto: 20 plus the three cards (face cards 0). null without flor. */
 export function florTanto(cards: readonly Card[]): number | null {
   return hasFlor(cards) ? 20 + cards.reduce((s, c) => s + envidoValue(c), 0) : null;
 }

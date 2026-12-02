@@ -1,8 +1,8 @@
-import type { Card as TCarta, Suit } from '@truco/engine';
+import type { Card as CardData, Suit } from '@truco/engine';
 
 const FACE_CARD: Record<number, string> = { 10: '10', 11: '11', 12: '12' };
 
-/** Dibujo simple de cada palo de la baraja española. */
+/** Simple drawing of each suit of the Spanish deck. */
 export function SuitIcon({ suit: suit, size: size = 40 }: { suit: Suit; size?: number }) {
   const common = { width: size, height: size, viewBox: '0 0 40 40', 'aria-hidden': true } as const;
   switch (suit) {
@@ -47,7 +47,7 @@ export function Card({
   onClick,
   disabled: disabled = false,
 }: {
-  card: TCarta;
+  card: CardData;
   small?: boolean;
   onClick?: () => void;
   disabled?: boolean;

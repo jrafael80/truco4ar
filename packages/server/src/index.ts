@@ -16,7 +16,7 @@ const server = new Server({
     app.get('/health', (_req, res) => {
       res.json({ ok: true });
     });
-    // La web compilada (npm run build). En desarrollo la sirve Vite.
+    // The built web app (npm run build). In development Vite serves it.
     if (existsSync(WEB_DIST)) app.use(express.static(WEB_DIST));
   },
 });

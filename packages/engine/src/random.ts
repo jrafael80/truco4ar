@@ -1,6 +1,6 @@
-// Generador pseudoaleatorio con semilla (mulberry32): la misma semilla da la misma partida.
+// Seeded pseudo-random generator (mulberry32): the same seed gives the same game.
 
-/** Devuelve [número en 0..1, nuevo estado del generador]. */
+/** Returns [number in 0..1, new generator state]. */
 export function next(status: number): [number, number] {
   const s = (status + 0x6d2b79f5) >>> 0;
   let t = s;
@@ -10,7 +10,7 @@ export function next(status: number): [number, number] {
   return [r, s];
 }
 
-/** Mezcla (Fisher-Yates) sin modificar el arreglo original. */
+/** Shuffles (Fisher-Yates) without changing the original array. */
 export function shuffle<T>(items: readonly T[], status: number): [T[], number] {
   const copy = [...items];
   let s = status;

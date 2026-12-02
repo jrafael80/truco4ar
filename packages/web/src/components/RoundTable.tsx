@@ -1,10 +1,10 @@
-// La mesa vista desde arriba: cada jugador en su silla, en el orden real de juego.
-// Se juega en sentido antihorario: el que sigue es el de la derecha. Vos (o el
-// asiento 0 en la tele) abajo; el siguiente a tu derecha, y así alrededor.
+// The table seen from above: each player in their seat, in real playing order.
+// Play goes counterclockwise: the next player is on your right. You (or seat 0
+// on the TV) at the bottom; the next one to your right, and so on around.
 
 export interface Seat {
   name: string | null;
-  /** null: todavía no se sabe (silla libre en la espera). */
+  /** null: not known yet (free seat in the lobby). */
   team: 0 | 1 | null;
   connected?: boolean;
   cards?: number;
@@ -22,22 +22,22 @@ export function RoundTable({
   onPick: onPick,
 }: {
   seats: Seat[];
-  /** Asiento que se dibuja abajo. */
+  /** Seat drawn at the bottom. */
   bottom: number;
   me?: number | null;
   turn?: number | null;
   lead?: number | null;
   dealer?: number | null;
-  /** Marcar con una línea a quién tiene enfrente cada uno (pica-pica). */
+  /** Draw a line between opposite players (pica-pica). */
   showOpposites?: boolean;
   size?: 'small' | 'large';
-  /** Si se pasa, las sillas libres se pueden tocar para sentarse ahí. */
+  /** If given, free seats can be tapped to sit there. */
   onPick?: (seat: number) => void;
 }) {
   const n = seats.length;
   const pos = (i: number) => {
     const r = (i - bottom + n) % n;
-    // Abajo es 270°; antihorario visto desde arriba = el siguiente a la derecha.
+    // The bottom is 270°; counterclockwise seen from above = the next one to the right.
     const angle = ((270 + (r * 360) / n) * Math.PI) / 180;
     return { x: 50 + 40 * Math.cos(angle), y: 50 - 38 * Math.sin(angle) };
   };

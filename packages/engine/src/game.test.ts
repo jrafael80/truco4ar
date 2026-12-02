@@ -15,7 +15,7 @@ import { viewFor } from './view.ts';
 
 const c = (number: Rank, suit: Suit): Card => ({ number: number, suit: suit });
 
-/** Partida con cartas elegidas a mano. El asiento 0 es mano. */
+/** Game with hand-picked cards. Seat 0 is mano. */
 function gameWith(hands: Card[][], config: Partial<Config> = {}): Game {
   const cfg: Config = { numPlayers: hands.length as 2 | 4 | 6, pointsToWin: 30, ...config };
   const p = createGame(cfg, hands.map((_, i) => `J${i}`), 1);
@@ -24,7 +24,7 @@ function gameWith(hands: Card[][], config: Partial<Config> = {}): Game {
   return p;
 }
 
-/** Aplica acciones en orden; falla el test si alguna no vale. */
+/** Applies actions in order; fails the test if any is invalid. */
 function run(p: Game, ...actions: Action[]): Game {
   for (const a of actions) {
     const r = applyAction(p, a);
@@ -44,11 +44,11 @@ const envido = (player: number, call: 'envido' | 'realEnvido' | 'faltaEnvido' = 
   call: call,
 });
 
-// Manos fijas para 2 jugadores
+// Fixed hands for 2 players
 const STRONG = [c(1, 'swords'), c(7, 'swords'), c(3, 'coins')]; // tanto 7+1+20 = 28
 const WEAK = [c(4, 'cups'), c(5, 'cups'), c(6, 'clubs')]; // tanto 29
 
-describe('handWinner', () => {
+describe("handWinner", () => {
   it.each([
     [[0, 0], 0],
     [[1, 0, 1], 1],
@@ -66,8 +66,8 @@ describe('handWinner', () => {
   });
 });
 
-describe('resolveTrick', () => {
-  it('empate entre equipos es parda y abre el primero que tiró la mayor', () => {
+describe("resolveTrick", () => {
+  it("a tie between teams is parda and the first to play the top card opens", () => {
     const r = resolveTrick({
       plays: [
         { player: 1, card: c(3, 'coins') },
@@ -80,7 +80,7 @@ describe('resolveTrick', () => {
     expect(r).toEqual({ result: 'parda', opener: 1 });
   });
 
-  it('empate entre compañeros lo gana el equipo', () => {
+  it("a tie between partners is won by their team", () => {
     const r = resolveTrick({
       plays: [
         { player: 0, card: c(3, 'coins') },
@@ -94,23 +94,23 @@ describe('resolveTrick', () => {
   });
 });
 
-describe('una mano sin cantos', () => {
-  it('el que gana dos bazas suma 1', () => {
+describe("a hand without calls", () => {
+  it("winning two tricks scores 1", () => {
     let p = gameWith([STRONG, WEAK]);
     p = run(p, play(0, c(1, 'swords')), play(1, c(4, 'cups')));
-    expect(p.hand.turn).toBe(0); // abre el que ganó
+    expect(p.hand.turn).toBe(0); // the winner opens
     p = run(p, play(0, c(7, 'swords')), play(1, c(5, 'cups')));
     expect(p.hand.end).toEqual({ winner: 0, points: 1, reason: 'tricks' });
     expect(p.points).toEqual([1, 0]);
   });
 
-  it('no se puede jugar fuera de turno ni una carta que no tenés', () => {
+  it("cannot play out of turn or a card you don't have", () => {
     const p = gameWith([STRONG, WEAK]);
     expect(applyAction(p, play(1, c(4, 'cups')))).toEqual({ ok: false, error: 'No es tu turno' });
     expect(applyAction(p, play(0, c(4, 'cups')))).toEqual({ ok: false, error: 'No tenés esa carta' });
   });
 
-  it('la siguiente mano rota quién reparte y quién es mano', () => {
+  it("the next hand rotates the dealer and mano", () => {
     let p = gameWith([STRONG, WEAK]);
     p = run(p, { kind: 'fold', player: 0 }, { kind: 'nextHand' });
     expect(p.hand.number).toBe(2);
@@ -120,8 +120,8 @@ describe('una mano sin cantos', () => {
   });
 });
 
-describe('truco', () => {
-  it('querido vale 2', () => {
+describe("truco", () => {
+  it("accepted is worth 2", () => {
     let p = gameWith([STRONG, WEAK]);
     p = run(p, truco(0), accept(1));
     p = run(p, play(0, c(1, 'swords')), play(1, c(4, 'cups')));
@@ -129,14 +129,14 @@ describe('truco', () => {
     expect(p.points).toEqual([2, 0]);
   });
 
-  it('no querido da 1 al que cantó y termina la mano', () => {
+  it("declined gives 1 to the caller and ends the hand", () => {
     let p = gameWith([STRONG, WEAK]);
     p = run(p, truco(0), decline(1));
     expect(p.hand.end?.reason).toBe('declined');
     expect(p.points).toEqual([1, 0]);
   });
 
-  it('retruco como respuesta y vale cuatro no querido da 3', () => {
+  it("retruco as an answer, and a declined vale cuatro gives 3", () => {
     let p = gameWith([STRONG, WEAK]);
     p = run(p, truco(0), truco(1)); // retruco
     expect(p.hand.truco.level).toBe(1);
@@ -145,17 +145,17 @@ describe('truco', () => {
     expect(p.points).toEqual([3, 0]);
   });
 
-  it('solo puede subir el equipo que quiso', () => {
+  it("only the team that accepted can raise", () => {
     let p = gameWith([STRONG, WEAK]);
     p = run(p, truco(0), accept(1), play(0, c(3, 'coins')));
-    // Turno de 1, que tiene el quiero: puede cantar retruco
+    // Player 1's turn, who holds the quiero: can call retruco
     expect(applyAction(p, truco(1)).ok).toBe(true);
     p = run(p, play(1, c(6, 'clubs')));
-    // Ganó 0 la baza y es su turno, pero el quiero lo tiene 1
+    // Player 0 won the trick and has the turn, but player 1 holds the quiero
     expect(applyAction(p, truco(0))).toEqual({ ok: false, error: 'El quiero lo tiene el otro equipo' });
   });
 
-  it('no se puede tirar con un canto pendiente', () => {
+  it("cannot play a card while a call is pending", () => {
     const p = run(gameWith([STRONG, WEAK]), truco(0));
     expect(applyAction(p, play(0, c(1, 'swords')))).toEqual({
       ok: false,
@@ -164,15 +164,15 @@ describe('truco', () => {
   });
 });
 
-describe('envido', () => {
-  it('querido: gana el tanto más alto', () => {
+describe("envido", () => {
+  it("accepted: the highest tanto wins", () => {
     let p = gameWith([STRONG, WEAK]);
     p = run(p, envido(0), accept(1));
     expect(p.hand.envido.result).toEqual({ accepted: true, winner: 1, points: 2, tantos: [28, 29] });
     expect(p.points).toEqual([0, 2]);
   });
 
-  it('empate: gana el más mano', () => {
+  it("tie: the player closest to mano wins", () => {
     let p = gameWith([
       [c(7, 'coins'), c(6, 'coins'), c(4, 'clubs')], // 33, mano
       [c(7, 'cups'), c(6, 'cups'), c(4, 'swords')], // 33
@@ -190,14 +190,14 @@ describe('envido', () => {
   ] as const)('cadena %j vale %i querida y %i no querida', (chain, ifAccepted, ifDeclined) => {
     const call = (p: Game) =>
       chain.reduce((acc, call, i) => run(acc, envido(i % 2, call)), p);
-    const respondingTeam = chain.length % 2; // responde el que no cantó último
+    const respondingTeam = chain.length % 2; // the team that didn't make the last call answers
     const q = run(call(gameWith([STRONG, WEAK])), accept(respondingTeam));
     expect(q.hand.envido.result?.points).toBe(ifAccepted);
     const n = run(call(gameWith([STRONG, WEAK])), decline(respondingTeam));
     expect(n.hand.envido.result?.points).toBe(ifDeclined);
   });
 
-  it('falta envido vale lo que le falta al que va ganando', () => {
+  it("falta envido is worth what the leader needs to win", () => {
     let p = gameWith([STRONG, WEAK], { pointsToWin: 18 });
     p.points = [10, 4];
     p = run(p, envido(0, 'faltaEnvido'), accept(1));
@@ -205,7 +205,7 @@ describe('envido', () => {
     expect(p.points).toEqual([10, 12]);
   });
 
-  it('solo en la primera baza y antes de tirar', () => {
+  it("only in the first trick and before playing", () => {
     let p = gameWith([STRONG, WEAK]);
     p = run(p, play(0, c(3, 'coins')));
     expect(applyAction(p, envido(1)).ok).toBe(true);
@@ -213,24 +213,24 @@ describe('envido', () => {
     expect(applyAction(p, envido(0)).ok).toBe(false);
   });
 
-  it('el envido está primero', () => {
+  it("envido goes first", () => {
     let p = gameWith([STRONG, WEAK]);
     p = run(p, truco(0), envido(1), accept(0));
     expect(p.hand.envido.result?.winner).toBe(1);
-    // El truco sigue esperando respuesta
+    // The truco is still waiting for an answer
     expect(p.hand.truco.pending?.level).toBe(1);
     p = run(p, accept(1));
     expect(p.hand.truco.level).toBe(1);
   });
 
-  it('después de querer el truco ya no hay envido', () => {
+  it("after truco is accepted there is no envido", () => {
     const p = run(gameWith([STRONG, WEAK]), truco(0), accept(1));
     expect(applyAction(p, envido(0)).ok).toBe(false);
   });
 });
 
-describe('sin sotas', () => {
-  it('se reparte de un mazo sin los 10', () => {
+describe("without sotas", () => {
+  it("deals from a deck without 10s", () => {
     for (let seed = 1; seed <= 30; seed++) {
       const p = createGame({ numPlayers: 4, pointsToWin: 30, noSotas: true }, ['A', 'B', 'C', 'D'], seed);
       expect(p.hand.dealt.flat().some((x) => x.number === 10)).toBe(false);
@@ -238,14 +238,14 @@ describe('sin sotas', () => {
   });
 });
 
-describe('mazo y fin de partida', () => {
-  it('irse al mazo da al rival lo que vale la mano', () => {
+describe("folding and end of game", () => {
+  it("folding gives the rival what the hand is worth", () => {
     let p = gameWith([STRONG, WEAK]);
     p = run(p, truco(0), accept(1), { kind: 'fold', player: 0 });
     expect(p.points).toEqual([0, 2]);
   });
 
-  it('la partida termina al llegar a los puntos', () => {
+  it("the game ends when a team reaches the points", () => {
     let p = gameWith([STRONG, WEAK], { pointsToWin: 18 });
     p.points = [17, 0];
     p = run(p, truco(0), decline(1));
@@ -253,7 +253,7 @@ describe('mazo y fin de partida', () => {
     expect(applyAction(p, { kind: 'nextHand' }).ok).toBe(false);
   });
 
-  it('si el envido gana la partida, la mano termina', () => {
+  it("if envido wins the game, the hand ends", () => {
     let p = gameWith([STRONG, WEAK], { pointsToWin: 18 });
     p.points = [0, 16];
     p = run(p, envido(0), accept(1));
@@ -262,7 +262,7 @@ describe('mazo y fin de partida', () => {
   });
 });
 
-describe('cuatro jugadores', () => {
+describe("four players", () => {
   const hands = [
     [c(1, 'swords'), c(4, 'coins'), c(5, 'coins')],
     [c(3, 'cups'), c(4, 'cups'), c(5, 'cups')],
@@ -270,21 +270,21 @@ describe('cuatro jugadores', () => {
     [c(1, 'clubs'), c(4, 'clubs'), c(5, 'clubs')],
   ];
 
-  it('juegan en orden y gana el equipo del que tiró la más alta', () => {
+  it("they play in order and the team of the highest card wins", () => {
     let p = gameWith(hands);
     p = run(p, play(0, c(4, 'coins')), play(1, c(3, 'cups')), play(2, c(2, 'coins')), play(3, c(4, 'clubs')));
     expect(p.hand.tricks[0]!.result).toBe(1);
     expect(p.hand.turn).toBe(1);
   });
 
-  it('cualquiera del equipo rival puede responder', () => {
+  it("anyone on the rival team can answer", () => {
     const p = run(gameWith(hands), truco(0));
     expect(applyAction(p, accept(3)).ok).toBe(true);
     expect(applyAction(p, accept(2)).ok).toBe(false);
   });
 });
 
-describe('acciones mal formadas (llegan de la red)', () => {
+describe("malformed actions (coming from the network)", () => {
   it.each([
     [{ kind: 'playCard', player: 0 }, 'Carta inválida'],
     [{ kind: 'callEnvido', player: 0, call: 'flor' }, 'Canto inválido'],
@@ -296,8 +296,8 @@ describe('acciones mal formadas (llegan de la red)', () => {
   });
 });
 
-describe('vista', () => {
-  it('no muestra las cartas de los demás', () => {
+describe("view", () => {
+  it('does not show other players\' cards', () => {
     const p = gameWith([STRONG, WEAK]);
     const v = viewFor(p, 1);
     expect(v.myCards).toEqual(WEAK);
@@ -305,7 +305,7 @@ describe('vista', () => {
     expect(v.players[0]!.cardsInHand).toBe(3);
   });
 
-  it('muestra qué puede hacer cada uno', () => {
+  it("shows what each player can do", () => {
     const p = gameWith([STRONG, WEAK]);
     expect(viewFor(p, 0).actions).toMatchObject({
       playCard: true,
@@ -316,16 +316,16 @@ describe('vista', () => {
     expect(viewFor(p, 1).actions.playCard).toBe(false);
   });
 
-  it('la pantalla compartida no tiene mano ni acciones', () => {
+  it("the shared screen has no hand and no actions", () => {
     const v = viewFor(gameWith([STRONG, WEAK]), null);
     expect(v.myCards).toEqual([]);
     expect(v.actions.playCard).toBe(false);
   });
 });
 
-describe('modo a viva voz', () => {
-  const voz = (pointsToWin: 18 | 24 | 30 = 30) => gameWith([STRONG, WEAK], { callMode: 'voice', pointsToWin: pointsToWin });
-  /** Anota la mano para un equipo y, si hubo, el envido para otro. */
+describe("voice mode", () => {
+  const voiceGame = (pointsToWin: 18 | 24 | 30 = 30) => gameWith([STRONG, WEAK], { callMode: 'voice', pointsToWin: pointsToWin });
+  /** Records the hand for one team and, if there was one, the envido for a team. */
   const recordScore = (player: number, hand: [0 | 1, number], envido: [0 | 1, number] | null = null): Action => {
     const truco: [number, number] = [0, 0];
     truco[hand[0]] = hand[1];
@@ -334,39 +334,39 @@ describe('modo a viva voz', () => {
     return { kind: 'recordScore', player: player, scoreEntry: { truco, envido: env, flor: [0, 0] } };
   };
 
-  it('no hay botones de canto', () => {
-    const p = voz();
+  it("no call buttons", () => {
+    const p = voiceGame();
     expect(applyAction(p, truco(0))).toEqual({ ok: false, error: 'En esta mesa los cantos son a viva voz' });
     expect(viewFor(p, 0).actions).toMatchObject({ truco: null, envido: [], closeHand: true, fold: true, recordScore: false });
     expect(viewFor(p, 1).actions.fold).toBe(true);
   });
 
-  it('al terminar las bazas no suma solo: espera que se anote', () => {
-    let p = voz();
+  it("when the tricks end it does not score by itself: it waits for the entry", () => {
+    let p = voiceGame();
     p = run(p, play(0, c(1, 'swords')), play(1, c(4, 'cups')), play(0, c(7, 'swords')), play(1, c(5, 'cups')));
     expect(p.hand.toScore).toEqual({ reason: 'tricks', suggestedWinner: 0, player: null });
     expect(p.hand.end).toBeNull();
     expect(p.points).toEqual([0, 0]);
     expect(applyAction(p, { kind: 'nextHand' }).ok).toBe(false);
-    // La vista muestra los tantos para ayudar con el envido
+    // The view shows the tantos to help with the envido
     expect(viewFor(p, 1).hand.tantos).toEqual([28, 29]);
   });
 
-  it('anotar suma mano y envido, y se puede corregir antes de la mano siguiente', () => {
-    let p = run(voz(), { kind: 'closeHand', player: 1 });
+  it("recording adds hand and envido, and can be corrected before the next hand", () => {
+    let p = run(voiceGame(), { kind: 'closeHand', player: 1 });
     expect(applyAction(p, play(0, c(1, 'swords'))).ok).toBe(false);
     p = run(p, recordScore(1, [0, 2], [1, 2]));
     expect(p.points).toEqual([2, 2]);
     expect(p.hand.end?.reason).toBe('scored');
-    p = run(p, recordScore(0, [0, 3], null)); // corrección
+    p = run(p, recordScore(0, [0, 3], null)); // correction
     expect(p.points).toEqual([3, 0]);
     p = run(p, { kind: 'nextHand' });
     expect(p.hand.scoreEntry).toBeNull();
     expect(applyAction(p, recordScore(0, [0, 1])).ok).toBe(false);
   });
 
-  it('valida lo que se anota', () => {
-    const p = run(voz(18), { kind: 'closeHand', player: 0 });
+  it("validates what is recorded", () => {
+    const p = run(voiceGame(18), { kind: 'closeHand', player: 0 });
     expect(applyAction(p, recordScore(0, [0, 5])).ok).toBe(false);
     expect(applyAction(p, recordScore(0, [0, 1], [1, 19]))).toEqual({ ok: false, error: 'Los puntos del envido van de 0 a 18' });
     const both = { kind: 'recordScore', player: 0, scoreEntry: { truco: [1, 2], envido: [0, 0], flor: [0, 0] } } as Action;
@@ -375,20 +375,20 @@ describe('modo a viva voz', () => {
     expect(applyAction(p, withFlor)).toEqual({ ok: false, error: 'En esta mesa no se juega con flor' });
   });
 
-  it('gana quien llega primero, contando el envido antes que la mano', () => {
-    let p = voz(18);
+  it("whoever gets there first wins, counting envido before the hand", () => {
+    let p = voiceGame(18);
     p.points = [16, 17];
     p = run(p, { kind: 'closeHand', player: 0 }, recordScore(0, [1, 1], [0, 2]));
-    expect(p.winner).toBe(0); // el envido lleva al equipo 0 a 18 antes que la mano al 1
+    expect(p.winner).toBe(0); // the envido takes team 0 to 18 before the hand takes team 1
   });
 
-  it('irse al mazo cierra la mano y sugiere ganador al rival, en cualquier momento', () => {
-    const p = run(voz(), { kind: 'fold', player: 1 }); // no es su turno
+  it("folding closes the hand and suggests the rival as winner, at any time", () => {
+    const p = run(voiceGame(), { kind: 'fold', player: 1 }); // not their turn
     expect(p.hand.toScore).toEqual({ reason: 'fold', suggestedWinner: 0, player: 1 });
     expect(p.points).toEqual([0, 0]);
   });
 
-  it('con flor en la mesa, la flor se anota aparte y cuenta antes que la mano', () => {
+  it("with flor enabled, flor is recorded separately and counts before the hand", () => {
     let p = gameWith([STRONG, WEAK], { callMode: 'voice', flor: true, pointsToWin: 18 });
     p.points = [15, 17];
     p = run(p, { kind: 'closeHand', player: 0 });
@@ -397,13 +397,13 @@ describe('modo a viva voz', () => {
     expect(p.winner).toBe(0);
   });
 
-  it('en el modo con botones no se anota', () => {
+  it("in buttons mode nothing is recorded by hand", () => {
     const p = gameWith([STRONG, WEAK]);
     expect(applyAction(p, { kind: 'closeHand', player: 0 }).ok).toBe(false);
   });
 });
 
-describe('flor', () => {
+describe("flor", () => {
   const FLOR_SWORDS = [c(7, 'swords'), c(6, 'swords'), c(1, 'swords')]; // 34
   const FLOR_CUPS = [c(5, 'cups'), c(4, 'cups'), c(12, 'cups')]; // 29
   const NOTHING = [c(4, 'coins'), c(5, 'clubs'), c(6, 'cups')];
@@ -414,19 +414,19 @@ describe('flor', () => {
   });
   const withFlor = (hands: Card[][]) => gameWith(hands, { flor: true });
 
-  it('solo en mesas con flor y si la tenés', () => {
+  it("only at tables with flor and if you have it", () => {
     expect(applyAction(gameWith([FLOR_SWORDS, NOTHING]), flor(0))).toEqual({ ok: false, error: 'En esta mesa no se juega con flor' });
     expect(applyAction(withFlor([NOTHING, FLOR_SWORDS]), flor(0))).toEqual({ ok: false, error: 'No tenés flor' });
   });
 
-  it('si el rival no tiene flor, suma 3 sin respuesta', () => {
+  it("if the rival has no flor, it scores 3 without an answer", () => {
     const p = run(withFlor([FLOR_SWORDS, NOTHING]), flor(0));
     expect(p.points).toEqual([3, 0]);
     expect(p.hand.flor.result).toMatchObject({ winner: 0, points: 3 });
     expect(applyAction(p, envido(1)).ok).toBe(false);
   });
 
-  it('con flor no se canta envido, y la flor anula el envido cantado', () => {
+  it("with flor you cannot call envido, and flor cancels a called envido", () => {
     expect(applyAction(withFlor([FLOR_SWORDS, NOTHING]), envido(0))).toEqual({ ok: false, error: 'Con flor no se canta envido' });
     let p = withFlor([NOTHING, FLOR_SWORDS]);
     p = run(p, envido(0), flor(1));
@@ -434,7 +434,7 @@ describe('flor', () => {
     expect(p.points).toEqual([0, 3]);
   });
 
-  it('ante flor con flor: achicarse da 4 al que cantó', () => {
+  it("flor against flor: backing down gives 4 to the caller", () => {
     let p = withFlor([FLOR_CUPS, FLOR_SWORDS]);
     p = run(p, flor(0));
     expect(applyAction(p, accept(1)).ok).toBe(false);
@@ -442,13 +442,13 @@ describe('flor', () => {
     expect(p.points).toEqual([4, 0]);
   });
 
-  it('contraflor querida: gana la flor más alta y vale 6', () => {
+  it("accepted contraflor: the highest flor wins and it is worth 6", () => {
     const p = run(withFlor([FLOR_CUPS, FLOR_SWORDS]), flor(0), flor(1, 'contraflor'), accept(0));
     expect(p.hand.flor.result).toMatchObject({ accepted: true, winner: 1, points: 6, tantos: [29, 34] });
     expect(p.points).toEqual([0, 6]);
   });
 
-  it('contraflor al resto vale la falta', () => {
+  it("contraflor al resto is worth the falta", () => {
     let p = withFlor([FLOR_SWORDS, FLOR_CUPS]);
     p.points = [20, 10];
     p = run(p, flor(0), flor(1, 'contraflorAlResto'), accept(0));
@@ -456,14 +456,14 @@ describe('flor', () => {
     expect(p.winner).toBe(0);
   });
 
-  it('la flor pendiente se responde antes de seguir', () => {
+  it("a pending flor is answered before anything else", () => {
     const p = run(withFlor([FLOR_CUPS, FLOR_SWORDS]), flor(0));
     expect(applyAction(p, play(0, c(5, 'cups'))).ok).toBe(false);
     expect(applyAction(p, truco(1)).ok).toBe(false);
   });
 });
 
-describe('seis jugadores (redondo)', () => {
+describe("six players (round)", () => {
   const hands = [
     [c(1, 'swords'), c(4, 'coins'), c(5, 'coins')],
     [c(3, 'clubs'), c(4, 'clubs'), c(5, 'clubs')],
@@ -473,7 +473,7 @@ describe('seis jugadores (redondo)', () => {
     [c(2, 'swords'), c(12, 'cups'), c(11, 'cups')],
   ];
 
-  it('tres contra tres, alternados, y la baza la gana el equipo de la carta más alta', () => {
+  it("three against three, alternating, and the trick goes to the team of the highest card", () => {
     let p = gameWith(hands);
     expect(viewFor(p, 0).players.map((j) => j.team)).toEqual([0, 1, 0, 1, 0, 1]);
     p = run(p, ...hands.map((m, i) => play(i, m[0]!)));
@@ -481,12 +481,12 @@ describe('seis jugadores (redondo)', () => {
     expect(p.hand.turn).toBe(0);
   });
 
-  it('el envido lo gana el tanto más alto de los seis', () => {
+  it("envido is won by the highest tanto of the six", () => {
     const p = run(gameWith(hands), envido(0), accept(1));
     expect(p.hand.envido.result).toMatchObject({ winner: 0, points: 2, tantos: [29, 29, 33, 20, 29, 20] });
   });
 
-  it('se reparte a los seis, también sin sotas', () => {
+  it("deals to six, also without sotas", () => {
     const p = createGame({ numPlayers: 6, pointsToWin: 30, noSotas: true }, ['A', 'B', 'C', 'D', 'E', 'F'], 7);
     const all = p.hand.dealt.flat();
     expect(all).toHaveLength(18);
@@ -494,42 +494,42 @@ describe('seis jugadores (redondo)', () => {
   });
 });
 
-describe('pica-pica', () => {
+describe("pica-pica", () => {
   const names = ['A', 'B', 'C', 'D', 'E', 'F'];
   const config: Config = { numPlayers: 6, pointsToWin: 30, callMode: 'buttons', picaPica: { from: 5, to: 20 } };
 
-  /** Termina la mano redonda con un no quiero y pasa a la siguiente. */
+  /** Ends the round hand with a declined truco and moves to the next one. */
   function finishRoundHand(p: Game): Game {
     const who = p.hand.turn;
     p = run(p, truco(who), decline((who + 1) % 6));
     return run(p, { kind: 'nextHand' });
   }
 
-  it('fuera del rango se juega siempre redondo', () => {
+  it("outside the range every hand is round", () => {
     let p = createGame(config, names, 3);
     p = finishRoundHand(p);
     expect(p.hand.duels).toBeNull();
   });
 
-  it('dentro del rango se alterna: una redonda y una de pica-pica con tres duelos de enfrentados', () => {
+  it("inside the range it alternates: a round hand and a pica-pica hand with three duels of opposite players", () => {
     let p = createGame(config, names, 3);
     p.points = [6, 2];
     p = finishRoundHand(p);
     expect(p.hand.duels?.map((d) => d.seats)).toEqual([[0, 3], [4, 1], [2, 5]]);
-    // Cada duelo tiene las cartas repartidas a esos asientos
+    // Each duel has the cards dealt to those seats
     expect(p.hand.duels![0]!.game.hand.dealt).toEqual([p.hand.dealt[0], p.hand.dealt[3]]);
-    // La vista de cada uno es su duelo
+    // Each player's view is their duel
     const v = viewFor(p, 4);
     expect(v.players.map((j) => j.name)).toEqual(['E', 'B']);
     expect(v.pica?.seats).toEqual([4, 1]);
   });
 
-  it('cada duelo suma a su equipo y la mano termina cuando terminan los tres', () => {
+  it("each duel scores for its team and the hand ends when all three end", () => {
     let p = createGame(config, names, 3);
     p.points = [6, 2];
     p = finishRoundHand(p);
     const before = [...p.points];
-    // En cada duelo, el que tiene el turno canta truco y el rival no quiere
+    // In each duel, the player with the turn calls truco and the rival declines
     for (const d of p.hand.duels!) {
       const local = d.game.hand.turn;
       const seat = d.seats[local]!;
@@ -539,22 +539,22 @@ describe('pica-pica', () => {
     }
     expect(p.points[0] + p.points[1]).toBe(before[0]! + before[1]! + 3);
     expect(p.hand.end?.reason).toBe('picaPica');
-    // Después del pica-pica vuelve una redonda
+    // After pica-pica a round hand comes back
     p = run(p, { kind: 'nextHand' });
     expect(p.hand.duels).toBeNull();
   });
 
-  it('no se puede jugar en el duelo de otro', () => {
+  it("cannot play in someone else's duel", () => {
     let p = createGame(config, names, 3);
     p.points = [6, 2];
     p = finishRoundHand(p);
     const d = p.hand.duels![0]!;
     const local = d.game.hand.turn;
-    // El rival de este duelo no puede tirar fuera de turno, y su acción se valida en su duelo
+    // The rival in this duel cannot play out of turn; their action is validated in their duel
     expect(applyAction(p, truco(d.seats[1 - local]!)).ok).toBe(false);
   });
 
-  it('sin pica-pica configurado, nunca se pica', () => {
+  it("without pica-pica configured, it never happens", () => {
     let p = createGame({ ...config, picaPica: null }, names, 3);
     p.points = [6, 2];
     p = finishRoundHand(p);

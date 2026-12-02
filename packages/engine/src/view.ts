@@ -1,4 +1,4 @@
-// Lo que cada jugador puede ver y hacer. Nunca incluye las cartas de los demás.
+// What each player can see and do. It never includes other players' cards.
 
 import { type Card, tanto } from './cards.ts';
 import {
@@ -22,23 +22,23 @@ import {
 
 export interface AvailableActions {
   playCard: boolean;
-  /** Nivel que se cantaría (1 truco, 2 retruco, 3 vale cuatro) o null. */
+  /** Level that would be called (1 truco, 2 retruco, 3 vale cuatro) or null. */
   truco: 1 | 2 | 3 | null;
   envido: EnvidoCall[];
   flor: FlorCall[];
   respond: boolean;
-  /** Se puede responder "quiero" (a la flor sola no: se contesta con contraflor o achicándose). */
+  /** "Quiero" is allowed (not against a lone flor: it is answered with contraflor or by backing down). */
   accept: boolean;
   fold: boolean;
-  /** Modo a viva voz: dar por terminada la mano (no quiero, al mazo). */
+  /** Voice mode: declare the hand over (no quiero, fold). */
   closeHand: boolean;
-  /** Modo a viva voz: anotar (o corregir) los puntos de la mano. */
+  /** Voice mode: record (or correct) the hand's points. */
   recordScore: boolean;
   nextHand: boolean;
 }
 
 export interface View {
-  /** Asiento del jugador, o null para la pantalla compartida. */
+  /** The player's seat, or null for the shared screen. */
   me: number | null;
   config: Game['config'];
   players: { name: string; team: Team; cardsInHand: number }[];
@@ -57,23 +57,23 @@ export interface View {
     events: GameEvent[];
     toScore: Hand['toScore'];
     scoreEntry: Hand['scoreEntry'];
-    /** Tanto de cada jugador: solo al terminar la mano en el modo a viva voz, para ayudar a anotar el envido. */
+    /** Each player's tanto: only when the hand ends in voice mode, to help record the envido. */
     tantos: number[] | null;
   };
   myCards: Card[];
   actions: AvailableActions;
   /**
-   * Mano de pica-pica: la vista es la de mi duelo (jugadores 0 y 1 del duelo),
-   * con los puntos de la partida. null en redondo.
+   * Pica-pica hand: the view is my duel's (players 0 and 1 of the duel),
+   * with the game's score. null in a round hand.
    */
   pica: {
-    /** Asientos de la mesa de mi duelo (o del primero, en la pantalla compartida). */
+    /** Table seats of my duel (or of the first one, on the shared screen). */
     seats: [number, number];
-    /** Los tres duelos, vistos desde afuera. */
+    /** The three duels, seen from outside. */
     duels: { seats: [number, number]; view: View }[];
-    /** Terminaron todos los duelos. */
+    /** All duels ended. */
     finished: boolean;
-    /** Lo que sumó cada equipo en esta mano entre todos los duelos. */
+    /** What each team scored in this hand across all duels. */
     handPoints: [number, number];
   } | null;
 }

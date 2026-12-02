@@ -19,14 +19,14 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const timer = useRef<number>(undefined);
 
-  // Al cargar: volver a la mesa si esta pestaña ya estaba en una.
+  // On load: go back to the table if this tab was already in one.
   const attempted = useRef(false);
   useEffect(() => {
-    if (attempted.current) return; // StrictMode corre los efectos dos veces en desarrollo
+    if (attempted.current) return; // StrictMode runs effects twice in development
     attempted.current = true;
     (async () => {
       let r = await reconnectSaved();
-      // Link de pantalla compartida: entra directo, sin pedir nombre.
+      // Shared screen link: joins right away, without asking for a name.
       if (!r && linkScreen && linkCode) {
         r = await joinAsScreenDevice(linkCode).catch((e) => {
           showNotice(errorMessage(e));

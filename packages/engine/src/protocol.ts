@@ -1,49 +1,49 @@
-// Mensajes entre el servidor y la web. Solo tipos.
+// Messages between the server and the web app. Types only.
 
 import type { Action, Config } from './types.ts';
 import type { View } from './view.ts';
 
-/** Lo que el servidor le manda a cada cliente (mensaje "mesa") cada vez que algo cambia. */
+/** What the server sends each client (message "table") whenever something changes. */
 export interface TableInfo {
   code: string;
   config: Config;
-  /** Antes de empezar: las 6 sillas (null si está libre). Con partida: los que juegan, en orden (el índice es el jugador). */
+  /** Before starting: the 6 seats (null if free). During a game: the players, in order (the index is the player). */
   seats: ({ name: string; connected: boolean } | null)[];
-  /** Mi asiento, o null si miro (audiencia o pantalla compartida). */
+  /** My seat, or null if I watch (audience or shared screen). */
   me: number | null;
-  /** Los que miran sin jugar. */
+  /** People watching without playing. */
   audience: { name: string; connected: boolean }[];
   isAudience: boolean;
   isHost: boolean;
-  /** Último cambio de configuración en la sala: quién y qué. */
+  /** Last settings change in the lobby: who and what. */
   lastChange: { name: string; text: string } | null;
-  /** Este cliente es una pantalla compartida (tele, tablet): ve la mesa, no tiene mano. */
+  /** This client is a shared screen (TV, tablet): it sees the table, it has no hand. */
   isScreen: boolean;
-  /** Hay al menos una pantalla compartida conectada: los celulares pueden mostrar solo la mano. */
+  /** At least one shared screen is connected: phones can show only the hand. */
   hasScreen: boolean;
-  /** null mientras se espera a los jugadores. */
+  /** null while waiting for players. */
   view: View | null;
 }
 
-/** Opciones de la mesa: se crean con valores por defecto y se ajustan en la sala de espera (mensaje "configurar"). */
+/** Table options: created with defaults and adjusted in the lobby (message "configure"). */
 export interface TableOptions {
   pointsToWin: Config['pointsToWin'];
-  /** 'voz' (por defecto): se canta en voz alta y se anotan los puntos al final de cada mano. */
+  /** 'voice' (default): calls are made out loud and points are recorded at the end of each hand. */
   callMode?: Config['callMode'];
   noSotas?: boolean;
   flor?: boolean;
-  /** Solo con 6: rango de puntos en que se pica. */
+  /** Only with 6: score range in which pica-pica is played. */
   picaPica?: Config['picaPica'];
 }
 
-/** Opciones al entrar a una mesa. */
+/** Options when joining a table. */
 export interface JoinOptions {
   name?: string;
-  /** Entrar como pantalla compartida, sin asiento. */
+  /** Join as a shared screen, without a seat. */
   screen?: boolean;
 }
 
-/** Acción que manda un jugador: el servidor completa quién la hace. */
+/** Action sent by a player: the server fills in who makes it. */
 export type ClientAction = Action extends infer A
   ? A extends { player: number }
     ? Omit<A, 'player'>

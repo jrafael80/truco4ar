@@ -7,10 +7,10 @@ async function player(browser: Browser): Promise<Page> {
   return context.newPage();
 }
 
-const snap = (p: Page, name: string) =>
+const screenshot = (p: Page, name: string) =>
   p.screenshot({ path: `${SCREENSHOTS}/${name}.png`, animations: 'disabled' });
 
-/** Juega la primera carta habilitada de quien tenga el turno. Devuelve false si nadie puede. */
+/** Plays the first enabled card of whoever has the turn. Returns false if nobody can. */
 async function playAnyCard(pages: Page[]): Promise<boolean> {
   for (const p of pages) {
     const card = p.locator('.my-hand .card-button:not([disabled])').first();
@@ -22,61 +22,61 @@ async function playAnyCard(pages: Page[]): Promise<boolean> {
   return false;
 }
 
-test('dos jugadores arman la mesa y juegan una mano con truco', async ({ browser }) => {
+test("two players set up the table and play a hand with truco", async ({ browser }) => {
   const ana = await player(browser);
   const beto = await player(browser);
 
-  // Ana crea la mesa
+  // Ana creates the table
   await ana.goto('/');
   await expect(ana.getByRole('heading', { name: 'Truco' })).toBeVisible();
-  await snap(ana, '01-inicio');
+  await screenshot(ana, '01-home');
   await ana.getByLabel('Tu nombre').fill('Ana');
   await ana.locator('form .button-primary').click();
   await ana.getByRole('button', { name: 'Canto declarado' }).click();
   const code = (await ana.locator('.big-code').textContent())!.trim();
   expect(code).toMatch(/^[A-Z0-9]{4}$/);
-  await snap(ana, '02-espera');
+  await screenshot(ana, '02-lobby');
 
-  // Beto entra con el link
+  // Beto joins with the link
   await beto.goto(`/?table=${code}`);
   await expect(beto.getByLabel('Código de la mesa')).toHaveValue(code);
   await beto.getByLabel('Tu nombre').fill('Beto');
   await beto.locator('form .button-primary').click();
   await expect(beto.locator('.seat-list')).toContainText('Ana');
 
-  // Ana empieza
+  // Ana starts
   await ana.getByRole('button', { name: 'Empezar' }).click();
   for (const p of [ana, beto]) await expect(p.locator('.my-hand .card')).toHaveCount(3);
   await expect(ana.locator('.status')).toHaveText('Te toca');
   await expect(beto.locator('.status')).toHaveText('Juega Ana');
-  await snap(ana, '03-mesa-ana');
-  await snap(beto, '04-mesa-beto');
+  await screenshot(ana, '03-table-ana');
+  await screenshot(beto, '04-table-beto');
 
-  // Truco y quiero
+  // Truco, accepted
   await ana.getByRole('button', { name: 'Truco', exact: true }).click();
   await expect(beto.locator('.stamp')).toContainText('¡Truco!');
-  await snap(beto, '05-le-cantan-truco');
+  await screenshot(beto, '05-truco-called');
   await beto.getByRole('button', { name: 'Quiero', exact: true }).click();
   await expect(ana.locator('.stamp')).toHaveCount(0);
 
-  // Se juega hasta que termina la mano
+  // Play until the hand ends
   for (let i = 0; i < 6; i++) {
     if (await ana.locator('.end-dialog').count()) break;
     expect(await playAnyCard([ana, beto])).toBe(true);
     await ana.waitForTimeout(150);
-    if (i === 1) await snap(ana, '06-primera-baza');
+    if (i === 1) await screenshot(ana, '06-first-trick');
   }
   await expect(ana.locator('.end-dialog')).toBeVisible();
   await expect(ana.locator('.dialog-title')).toContainText('2 puntos');
-  await snap(ana, '07-fin-de-mano');
+  await screenshot(ana, '07-hand-end');
 
-  // Siguiente mano: reparte de nuevo y ahora es mano Beto
+  // Next hand: cards are dealt again and now Beto is mano
   await ana.getByRole('button', { name: 'Siguiente mano' }).click();
   for (const p of [ana, beto]) await expect(p.locator('.my-hand .card')).toHaveCount(3);
   await expect(beto.locator('.status')).toHaveText('Te toca');
 });
 
-test('al recargar la página se vuelve a la mesa', async ({ browser }) => {
+test("reloading the page returns to the table", async ({ browser }) => {
   const ana = await player(browser);
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
@@ -86,16 +86,16 @@ test('al recargar la página se vuelve a la mesa', async ({ browser }) => {
   await expect(ana.locator('.big-code')).toHaveText(code);
 });
 
-test('un código que no existe avisa', async ({ browser }) => {
+test("an unknown code shows a warning", async ({ browser }) => {
   const p = await player(browser);
   await p.goto('/?table=ZZZZ');
   await p.getByLabel('Tu nombre').fill('Carla');
   await p.locator('form .button-primary').click();
   await expect(p.locator('.error-notice')).toBeVisible();
-  await snap(p, '08-codigo-inexistente');
+  await screenshot(p, '08-unknown-code');
 });
 
-test('una pantalla compartida muestra la mesa y los celulares solo la mano', async ({ browser }) => {
+test("a shared screen shows the table and phones show only the hand", async ({ browser }) => {
   const tv = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   const ana = await player(browser);
   const beto = await player(browser);
@@ -106,7 +106,7 @@ test('una pantalla compartida muestra la mesa y los celulares solo la mano', asy
   await ana.getByRole('button', { name: 'Canto declarado' }).click();
   const code = (await ana.locator('.big-code').textContent())!.trim();
 
-  // La tele entra con el link de pantalla, sin nombre
+  // The TV joins with the screen link, without a name
   await tv.goto(`/?table=${code}&screen=1`);
   await expect(tv.locator('.board-code')).toHaveText(code);
   await expect(ana.getByText('Hay una pantalla conectada.')).toBeVisible();
@@ -115,50 +115,50 @@ test('una pantalla compartida muestra la mesa y los celulares solo la mano', asy
   await beto.getByLabel('Tu nombre').fill('Beto');
   await beto.locator('form .button-primary').click();
   await expect(tv.locator('.board-seats')).toContainText('Beto');
-  await snap(tv, '10-tele-espera');
+  await screenshot(tv, '10-tv-lobby');
 
   await ana.getByRole('button', { name: 'Empezar' }).click();
   await expect(tv.locator('.round-table')).toContainText('Ana');
-  // En el celular, la mesa queda en la pantalla
+  // On the phone, the table is on the shared screen
   await expect(ana.getByText('La mesa está en la pantalla compartida.')).toBeVisible();
   await expect(ana.locator('.my-hand .card')).toHaveCount(3);
 
   await ana.getByRole('button', { name: 'Envido', exact: true }).click();
   await expect(tv.locator('.stamp')).toContainText('¡Envido!');
-  await snap(tv, '11-tele-canto');
+  await screenshot(tv, '11-tv-call');
   await beto.getByRole('button', { name: 'Quiero', exact: true }).click();
 
   await ana.locator('.my-hand .card-button').first().click();
   await expect(tv.locator('.board-trick-cards .card')).toHaveCount(1);
   await beto.locator('.my-hand .card-button').first().click();
   await expect(tv.locator('.board-trick-cards .card')).toHaveCount(2);
-  await snap(tv, '12-tele-baza');
-  await snap(ana, '13-celu-solo-mano');
+  await screenshot(tv, '12-tv-trick');
+  await screenshot(ana, '13-phone-hand-only');
 
-  // Se puede pedir ver la mesa en el celular igual
+  // The table can still be shown on the phone
   await ana.getByRole('button', { name: 'Ver la mesa acá también' }).click();
   await expect(ana.locator('.trick-cards .card')).toHaveCount(2);
 });
 
-test('puntos declarados: se juegan las cartas y al final se anotan los puntos', async ({ browser }) => {
+test("declared points: cards are played and points are recorded at the end", async ({ browser }) => {
   const ana = await player(browser);
   const beto = await player(browser);
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
-  await snap(ana, '20-inicio-con-cantos');
-  await ana.locator('form .button-primary').click(); // puntos declarados es el modo por defecto
+  await screenshot(ana, '20-home-voice');
+  await ana.locator('form .button-primary').click(); // declared points is the default mode
   const code = (await ana.locator('.big-code').textContent())!.trim();
   await beto.goto(`/?table=${code}`);
   await beto.getByLabel('Tu nombre').fill('Beto');
   await beto.locator('form .button-primary').click();
   await ana.getByRole('button', { name: 'Empezar' }).click();
 
-  // No hay botones de canto: solo las cartas
+  // No call buttons: only the cards
   await expect(ana.locator('.my-hand .card')).toHaveCount(3);
   await expect(ana.getByRole('button', { name: 'Truco', exact: true })).toHaveCount(0);
-  await snap(ana, '21-voz-mesa');
+  await screenshot(ana, '21-voice-table');
 
-  // Se juega hasta que las bazas definen
+  // Play until the tricks decide the hand
   for (let i = 0; i < 6; i++) {
     if (await ana.locator('.score-sheet').count()) break;
     expect(await playAnyCard([ana, beto])).toBe(true);
@@ -167,7 +167,7 @@ test('puntos declarados: se juegan las cartas y al final se anotan los puntos', 
   await expect(ana.locator('.score-sheet')).toBeVisible();
   await expect(ana.locator('.score-sheet')).toContainText('(por las bazas)');
 
-  // Ana anota en la planilla: la mano (sugerida por las bazas) valía truco, y Ellos ganaron un envido de 2
+  // Ana fills in the score sheet: the hand (suggested by the tricks) was worth truco, and Them won an envido of 2
   await expect(ana.locator('.score-sheet-tantos')).toContainText('Puntos de cada uno');
   const trucoOurs = ana.getByLabel('Mano (truco) de Nosotros');
   const trucoTheirs = ana.getByLabel('Mano (truco) de Ellos');
@@ -175,28 +175,28 @@ test('puntos declarados: se juegan las cartas y al final se anotan los puntos', 
   await (weWon ? trucoOurs : trucoTheirs).selectOption('2');
   await ana.getByLabel('Envido de Ellos').selectOption('2');
   await expect(ana.locator('.score-table-total').first()).toHaveText(weWon ? '2' : '0');
-  await snap(ana, '22-anotador');
+  await screenshot(ana, '22-score-sheet');
   await ana.getByRole('button', { name: 'Anotar' }).click();
 
-  // Los dos ven lo anotado y el puntaje suma 4 entre mano y envido
+  // Both see the entry, and the score adds up to 4 between hand and envido
   for (const p of [ana, beto]) await expect(p.locator('.dialog-title')).toContainText('mano 2');
   const ours = Number(await ana.locator('.team-score strong').first().textContent());
   const theirs = Number(await ana.locator('.team-score strong').last().textContent());
   expect(ours + theirs).toBe(4);
-  await snap(beto, '23-anotado');
+  await screenshot(beto, '23-scored');
 
-  // Siguiente mano; y cortar una mano a mitad ("no quiero") lleva al anotador
+  // Next hand; ending a hand midway ("no quiero") opens the score sheet
   await beto.getByRole('button', { name: 'Siguiente mano' }).click();
   await expect(ana.locator('.my-hand .card')).toHaveCount(3);
-  // Beto se va al mazo aunque no sea su turno: el anotador sugiere que la mano es de Ana
+  // Beto folds even though it's not his turn: the score sheet suggests the hand for Ana
   await beto.getByRole('button', { name: 'Me voy al mazo' }).click();
   await beto.getByRole('button', { name: 'Sí, me voy al mazo' }).click();
   await expect(ana.locator('.score-sheet')).toContainText('(Beto se fue al mazo)');
   await expect(ana.locator('.score-sheet-tantos')).toBeVisible();
-  await snap(ana, '24-mazo-anotador');
+  await screenshot(ana, '24-fold-score-sheet');
 });
 
-test('seis jugadores: eligen silla, se ve la mesa redonda y juegan la primera baza', async ({ browser }) => {
+test("six players: they pick seats, see the round table and play the first trick", async ({ browser }) => {
   const names = ['Ana', 'Beto', 'Caro', 'Dani', 'Eli', 'Fede'];
   const players = await Promise.all(names.map(() => player(browser)));
   const [ana] = players;
@@ -214,7 +214,7 @@ test('seis jugadores: eligen silla, se ve la mesa redonda y juegan la primera ba
   }
   await expect(ana!.locator('.seat')).toHaveCount(6);
   await expect(ana!.locator('.seat-free')).toHaveCount(0);
-  await snap(ana!, '31-espera-seis');
+  await screenshot(ana!, '31-lobby-six');
 
   await ana!.getByRole('button', { name: 'Empezar' }).click();
   for (const p of players) await expect(p.locator('.my-hand .card')).toHaveCount(3);
@@ -224,10 +224,10 @@ test('seis jugadores: eligen silla, se ve la mesa redonda y juegan la primera ba
     await ana!.waitForTimeout(150);
   }
   await expect(ana!.locator('.trick-cards').first().locator('.card')).toHaveCount(6);
-  await snap(ana!, '32-seis-primera-baza');
+  await screenshot(ana!, '32-six-first-trick');
 });
 
-test('en la espera se puede cambiar de silla', async ({ browser }) => {
+test("seats can be changed in the lobby", async ({ browser }) => {
   const ana = await player(browser);
   const beto = await player(browser);
   await ana.goto('/');
@@ -237,13 +237,13 @@ test('en la espera se puede cambiar de silla', async ({ browser }) => {
   await beto.goto(`/?table=${code}`);
   await beto.getByLabel('Tu nombre').fill('Beto');
   await beto.locator('form .button-primary').click();
-  // Beto quedó en la silla 2 (rival de Ana); se pasa a la 3 (compañero de Ana)
+  // Beto got seat 2 (Ana's rival); he moves to seat 3 (Ana's partner)
   await beto.getByRole('button', { name: 'Sentarme en el lugar 3' }).click();
   await expect(ana.locator('.seat').nth(2)).toContainText('Beto');
   await expect(ana.locator('.seat').nth(1)).toContainText('Libre');
 });
 
-test('pica-pica: después de una redonda, cada uno juega contra el de enfrente', async ({ browser }) => {
+test("pica-pica: after a round hand, everyone plays against the player opposite", async ({ browser }) => {
   const names = ['Ana', 'Beto', 'Caro', 'Dani', 'Eli', 'Fede'];
   const players = await Promise.all(names.map(() => player(browser)));
   const ana = players[0]!;
@@ -251,7 +251,7 @@ test('pica-pica: después de una redonda, cada uno juega contra el de enfrente',
   await ana.getByLabel('Tu nombre').fill('Ana');
   await ana.locator('form .button-primary').click();
   await ana.getByRole('button', { name: 'Canto declarado' }).click();
-  // Con menos de 6 sentados no aparece el pica-pica
+  // With fewer than 6 seated, pica-pica settings are hidden
   await expect(ana.getByText('Pica-pica', { exact: true })).toHaveCount(0);
   const code = (await ana.locator('.big-code').textContent())!.trim();
   for (let i = 1; i < 6; i++) {
@@ -262,41 +262,41 @@ test('pica-pica: después de una redonda, cada uno juega contra el de enfrente',
   }
   const tv = await browser.newContext({ viewport: { width: 1280, height: 720 } }).then((c) => c.newPage());
   await tv.goto(`/?table=${code}&screen=1`);
-  // Con 6 sentados aparece; todos lo ven
+  // With 6 seated they show up, for everyone
   await ana.getByLabel(/Desde las/).selectOption('0');
   await expect(players[3]!.getByLabel(/Desde las/)).toHaveValue('0');
-  await snap(players[3]!, '40-espera-pica');
+  await screenshot(players[3]!, '40-lobby-pica');
   await ana.getByRole('button', { name: 'Empezar' }).click();
 
-  // Mano redonda: Ana es mano y se va al mazo
+  // Round hand: Ana is mano and folds
   await expect(ana.locator('.my-hand .card')).toHaveCount(3);
   await expect(ana.locator('.pica-notice')).toHaveCount(0);
   await ana.getByRole('button', { name: 'Me voy al mazo' }).click();
   await ana.getByRole('button', { name: 'Siguiente mano' }).click();
 
-  // Pica-pica: tres duelos de enfrentados
+  // Pica-pica: three duels between opposite players
   for (const p of players) await expect(p.locator('.pica-notice')).toBeVisible();
   await expect(ana.locator('.pica-notice-title')).toHaveText('Pica-pica: vos contra Dani');
   await expect(players[1]!.locator('.pica-notice-title')).toHaveText('Pica-pica: vos contra Eli');
   await expect(tv.locator('.duel')).toHaveCount(3);
-  await snap(ana, '41-pica-celu');
+  await screenshot(ana, '41-pica-phone');
 
-  // Se juegan los tres duelos hasta el final
+  // The three duels are played to the end
   for (let i = 0; i < 40; i++) {
     if (await ana.getByRole('button', { name: 'Siguiente mano' }).count()) break;
     if (!(await playAnyCard(players))) await ana.waitForTimeout(100);
     await ana.waitForTimeout(80);
   }
-  await snap(tv, '42-pica-tele');
+  await screenshot(tv, '42-pica-tv');
   await expect(ana.locator('.end-dialog')).toContainText('Pica-pica: nosotros');
-  await snap(ana, '43-pica-fin');
+  await screenshot(ana, '43-pica-end');
   await ana.getByRole('button', { name: 'Siguiente mano' }).click();
-  // Vuelve una redonda
+  // A round hand comes back
   await expect(ana.locator('.my-hand .card')).toHaveCount(3);
   await expect(ana.locator('.pica-notice')).toHaveCount(0);
 });
 
-test('los que no se sientan miran, y la configuración se ve en vivo', async ({ browser }) => {
+test("those who don't sit watch, and settings update live", async ({ browser }) => {
   const [ana, beto, caro] = await Promise.all([player(browser), player(browser), player(browser)]);
   await ana.goto('/');
   await ana.getByLabel('Tu nombre').fill('Ana');
@@ -307,21 +307,21 @@ test('los que no se sientan miran, y la configuración se ve en vivo', async ({ 
     await p.getByLabel('Tu nombre').fill(n);
     await p.locator('form .button-primary').click();
   }
-  // Tres sentados: no se puede empezar
+  // Three seated: the game can't start
   await expect(ana.getByRole('button', { name: 'Para empezar: 2, 4 o 6 sentados' })).toBeDisabled();
-  // Cualquiera cambia la configuración y todos ven qué cambió y quién
+  // Anyone changes the settings and everyone sees what changed and who did it
   await ana.getByRole('button', { name: 'Con flor' }).click();
   await expect(beto.getByRole('button', { name: 'Con flor' })).toHaveAttribute('aria-pressed', 'true');
   await beto.getByRole('button', { name: '12 y 12' }).click();
   await expect(ana.getByRole('button', { name: '12 y 12' })).toHaveAttribute('aria-pressed', 'true');
   await expect(ana.locator('.last-change')).toHaveText('Beto puso: 12 y 12');
-  // Caro se para y queda mirando
+  // Caro stands up and watches
   await caro.getByRole('button', { name: 'Pararme y mirar' }).click();
   await expect(ana.locator('.audience')).toContainText('Caro');
-  await snap(ana, '50-espera-audiencia');
+  await screenshot(ana, '50-lobby-audience');
   await ana.getByRole('button', { name: 'Empezar con 2' }).click();
   await expect(ana.locator('.my-hand .card')).toHaveCount(3);
   await expect(caro.getByText('Estás mirando la partida.')).toBeVisible();
   await expect(caro.locator('.my-hand .card')).toHaveCount(0);
-  await snap(caro, '51-mirando');
+  await screenshot(caro, '51-watching');
 });

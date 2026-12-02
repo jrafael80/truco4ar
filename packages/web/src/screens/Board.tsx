@@ -1,4 +1,4 @@
-// La mesa en una pantalla compartida (tele, tablet, compu): se ve todo lo público, ninguna mano.
+// The table on a shared screen (TV, tablet, computer): everything public, no hands.
 
 import type { Team, TableInfo, View } from '@truco/engine';
 import { QRCodeSVG } from 'qrcode.react';
@@ -150,7 +150,7 @@ export function Board({ info }: { info: TableInfo }) {
   );
 }
 
-/** Pica-pica en la tele: los tres duelos, cada uno con sus bazas. */
+/** Pica-pica on the TV: the three duels, each with its tricks. */
 function PicaDuels({ v, info }: { v: View; info: TableInfo }) {
   const pica = v.pica!;
   return (

@@ -1,5 +1,5 @@
-// Configuración de la mesa en la sala de espera: todos la ven mientras se suma
-// la gente; la cambia quien creó la mesa.
+// Table settings in the lobby: everyone sees them while people join,
+// and anyone at the table can change them.
 
 import type { Config, TableOptions } from '@truco/engine';
 

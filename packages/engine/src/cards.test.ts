@@ -3,21 +3,21 @@ import { type Card, type Rank, type Suit, createDeck, tanto, trucoValue } from '
 
 const c = (number: Rank, suit: Suit): Card => ({ number: number, suit: suit });
 
-describe('fold', () => {
-  it('tiene 40 cartas distintas', () => {
+describe('deck', () => {
+  it('has 40 distinct cards', () => {
     const deck = createDeck();
     expect(deck).toHaveLength(40);
     expect(new Set(deck.map((x) => `${x.number}-${x.suit}`)).size).toBe(40);
   });
 
-  it('sin sotas tiene 36 y ningún 10', () => {
+  it('without sotas it has 36 and no 10', () => {
     const deck = createDeck(true);
     expect(deck).toHaveLength(36);
     expect(deck.some((x) => x.number === 10)).toBe(false);
   });
 });
 
-describe('jerarquía del truco', () => {
+describe('truco ranking', () => {
   const order: Card[][] = [
     [c(1, 'swords')],
     [c(1, 'clubs')],
@@ -35,13 +35,13 @@ describe('jerarquía del truco', () => {
     [c(4, 'clubs'), c(4, 'cups')],
   ];
 
-  it('respeta el orden de mayor a menor', () => {
+  it('follows the order from highest to lowest', () => {
     for (let i = 0; i < order.length - 1; i++) {
       expect(trucoValue(order[i]![0]!)).toBeGreaterThan(trucoValue(order[i + 1]![0]!));
     }
   });
 
-  it('las cartas del mismo nivel empatan', () => {
+  it('cards of the same rank tie', () => {
     for (const level of order) {
       const values = new Set(level.map(trucoValue));
       expect(values.size).toBe(1);

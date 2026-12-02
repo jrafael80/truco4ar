@@ -1,4 +1,4 @@
-// Puntos declarados: al terminar la mano, alguien anota lo que se cantó, como en el papel.
+// Declared points: when the hand ends, someone records what was called, like on paper.
 
 import type { ScoreEntry, Team, View } from '@truco/engine';
 import { useState } from 'react';
@@ -8,7 +8,7 @@ const TRUCO_LABEL: Record<number, string> = { 0: '0', 1: '1', 2: '2 · truco', 3
 type ScoreRow = 'truco' | 'envido' | 'flor';
 const SCORE_ROW_NAME: Record<ScoreRow, string> = { truco: 'Mano (truco)', envido: 'Envido', flor: 'Flor' };
 
-/** Quién gana el envido según los tantos: el más alto, y en empate el más mano. */
+/** Who wins the envido by the tantos: the highest, and on a tie the player closest to mano. */
 export function envidoWinner(v: View): { team: Team; player: number } | null {
   const t = v.hand.tantos;
   if (!t) return null;
@@ -44,14 +44,14 @@ export function ScoreSheet({
   };
   const [entry, setEntry] = useState<ScoreEntry>(initial);
 
-  // Los dos equipos, el mío a la izquierda.
+  // Both teams, mine on the left.
   const columns = [myTeam, (1 - myTeam) as Team] as const;
   const name = (eq: Team) => (eq === myTeam ? 'Nosotros' : 'Ellos');
 
   function set(row: ScoreRow, eq: Team, value: number) {
     const pair: [number, number] = [...entry[row]];
     pair[eq] = value;
-    // Cada juego lo gana un solo equipo: al darle puntos a uno, el otro queda en 0.
+    // Each game goes to a single team: giving points to one sets the other to 0.
     if (value > 0) pair[(1 - eq) as Team] = 0;
     setEntry({ ...entry, [row]: pair });
   }
@@ -129,7 +129,7 @@ function suggestionReason(v: View): string {
   return 'por las bazas';
 }
 
-/** Los puntos (tanto) de cada jugador, a la vista de todos al cerrar la mano. */
+/** Each player's points (tanto), visible to everyone when the hand closes. */
 export function EveryonesTanto({ v, highlight: highlight }: { v: View; highlight: number | null }) {
   const t = v.hand.tantos;
   if (!t) return null;

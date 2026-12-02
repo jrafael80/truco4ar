@@ -1,9 +1,9 @@
-// Una sala por mesa. El estado del juego vive acá y a cada cliente se le manda solo su vista.
+// One room per table. The game state lives here and each client only gets its own view.
 //
-// La mesa tiene 6 sillas. Quien entra se sienta en la primera libre; si no hay,
-// queda en la audiencia. Antes de empezar cada uno puede cambiar de silla,
-// pararse o sentarse. Se juega con los sentados (2, 4 o 6), en el orden de la
-// mesa: los equipos quedan alternados.
+// A table has 6 seats. Newcomers take the first free seat; if there is none,
+// they join the audience. Before starting anyone can change seats, stand up or
+// sit down. The game is played by those seated (2, 4 or 6), in table order:
+// teams alternate.
 
 import { type Client, Room, ServerError } from '@colyseus/core';
 import {
@@ -22,7 +22,7 @@ import {
 
 interface Person {
   name: string;
-  /** null si se fue (su lugar queda para que vuelva con el mismo nombre). */
+  /** null if they left (the seat is kept so they can come back with the same name). */
   sessionId: string | null;
   connected: boolean;
 }
@@ -30,7 +30,7 @@ interface Person {
 export const SEATS = 6;
 const VALID_PLAYER_COUNTS = [2, 4, 6] as const;
 
-/** Sin letras ni números que se confundan (O/0, I/1). */
+/** No letters or digits that look alike (O/0, I/1). */
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const RECONNECT_SECONDS = 300;
 
@@ -39,7 +39,7 @@ export function newCode(len = 4): string {
 }
 
 /** "con flor", "12 y 12", "pica-pica de las 5 malas a las 5 buenas". */
-function describirCambio(o: Partial<TableOptions>, c: Config): string {
+function describeChange(o: Partial<TableOptions>, c: Config): string {
   if (o.pointsToWin) return `${o.pointsToWin / 2} y ${o.pointsToWin / 2}`;
   if (o.noSotas !== undefined) return o.noSotas ? 'sin sotas' : 'con sotas';
   if (o.flor !== undefined) return o.flor ? 'con flor' : 'sin flor';
@@ -54,14 +54,14 @@ function describirCambio(o: Partial<TableOptions>, c: Config): string {
 export class TableRoom extends Room {
   config!: Config;
   /**
-   * Sin partida: las 6 sillas (null = libre).
-   * Con partida: solo los que juegan, en orden de juego (el índice es el jugador).
+   * Without a game: the 6 seats (null = free).
+   * During a game: only the players, in playing order (the index is the player).
    */
   seats: (Person | null)[] = [];
   audience: Person[] = [];
   hostId: string | null = null;
   game: Game | null = null;
-  /** sessionIds de las pantallas compartidas. */
+  /** sessionIds of the shared screens. */
   screens = new Set<string>();
   lastChange: { name: string; text: string } | null = null;
 
@@ -89,7 +89,7 @@ export class TableRoom extends Room {
 
   onJoin(client: Client, options: Partial<JoinOptions>) {
     if (options?.screen) {
-      // Una pantalla compartida mira la mesa: no ocupa asiento y puede entrar en cualquier momento.
+      // A shared screen watches the table: it takes no seat and can join at any time.
       this.screens.add(client.sessionId);
       this.sendAction();
       return;
@@ -98,7 +98,7 @@ export class TableRoom extends Room {
     if (!name) throw new ServerError(400, 'Falta tu nombre');
     const person: Person = { name: name, sessionId: client.sessionId, connected: true };
 
-    // Volver al lugar propio (se había ido con la partida empezada).
+    // Back to their own seat (they had left with the game in progress).
     const own = this.seats.findIndex((a) => a && a.sessionId === null && a.name === name);
     if (own >= 0) {
       this.seats[own] = person;
@@ -147,18 +147,18 @@ export class TableRoom extends Room {
     this.sendAction();
   }
 
-  /** Cualquiera en la mesa (sentado o mirando) ajusta la configuración en la sala de espera; todos la ven. */
+  /** Anyone at the table (seated or watching) adjusts the settings in the lobby; everyone sees them. */
   private configure(client: Client, options: Partial<TableOptions>) {
     const person = this.personOf(client);
     if (!person) return this.error(client, 'No estás en la mesa');
     if (this.game) return this.error(client, 'La configuración se cambia en la sala, antes de empezar');
     if (typeof options !== 'object' || options === null) return this.error(client, 'Opciones inválidas');
     this.applyOptions(options);
-    this.lastChange = { name: person.name, text: describirCambio(options, this.config) };
+    this.lastChange = { name: person.name, text: describeChange(options, this.config) };
     this.sendAction();
   }
 
-  /** Aplica solo las opciones que vienen y son válidas. */
+  /** Applies only the options that are present and valid. */
   private applyOptions(o: Partial<TableOptions>) {
     const c = this.config;
     const previousHalf = c.pointsToWin / 2;
@@ -175,14 +175,14 @@ export class TableRoom extends Room {
       const to = Math.max(half + 1, Math.min(o.picaPica.to, target));
       c.picaPica = { from: from, to: to };
     } else if (c.picaPica && points) {
-      // Cambió la partida: el rango se mantiene en malas y buenas.
+      // The game length changed: keep the range in malas and buenas.
       const from = Math.min(c.picaPica.from, half);
       const buenas = Math.min(c.picaPica.to - previousHalf, half);
       c.picaPica = { from: from, to: half + Math.max(1, buenas) };
     }
   }
 
-  /** Antes de empezar: sentarse en una silla libre (desde la audiencia o cambiándose de silla). */
+  /** Before starting: sit on a free seat (from the audience or moving seats). */
   private sit(client: Client, seat: number) {
     if (this.game) return this.error(client, 'La partida ya empezó');
     if (!Number.isInteger(seat) || seat < 0 || seat >= SEATS) return this.error(client, 'Lugar inválido');
@@ -200,7 +200,7 @@ export class TableRoom extends Room {
     this.sendAction();
   }
 
-  /** Antes de empezar: dejar la silla y pasar a mirar. */
+  /** Before starting: leave the seat and watch. */
   private standUp(client: Client) {
     if (this.game) return this.error(client, 'La partida ya empezó');
     const i = this.seatIndexOf(client);
@@ -218,7 +218,7 @@ export class TableRoom extends Room {
     if (!(VALID_PLAYER_COUNTS as readonly number[]).includes(n)) {
       return this.error(client, 'Para empezar tiene que haber 2, 4 o 6 sentados');
     }
-    // Se juega en el orden de la mesa, sin las sillas vacías.
+    // Played in table order, skipping empty seats.
     this.seats = seated;
     const config: Config = { ...this.config, numPlayers: n as Config['numPlayers'] };
     if (n !== 6) config.picaPica = null;
@@ -226,7 +226,7 @@ export class TableRoom extends Room {
     this.sendAction();
   }
 
-  /** Con la partida terminada: volver a la sala para cambiar de lugar o sumar gente. */
+  /** With the game over: back to the lobby to change seats or let more people in. */
   private backToLobby(client: Client) {
     if (client.sessionId !== this.hostId) return this.error(client, 'Solo quien creó la mesa puede volver a la sala');
     if (!this.game || this.game.winner === null) return this.error(client, 'La partida no terminó');
@@ -262,7 +262,7 @@ export class TableRoom extends Room {
     );
   }
 
-  /** Manda a cada cliente su versión de la mesa. */
+  /** Sends each client its own version of the table. */
   private sendAction() {
     const config = this.game ? this.game.config : this.config;
     for (const client of this.clients) {

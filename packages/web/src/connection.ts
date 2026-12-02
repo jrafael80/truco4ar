@@ -1,9 +1,9 @@
 import { Client, type Room } from '@colyseus/sdk';
 import type { TableOptions } from '@truco/engine';
 
-// En desarrollo la web la sirve Vite (5173) y el servidor está en 2567.
-// Compilada, la sirve el mismo servidor del juego, en la misma carpeta que la
-// página: en la raíz o detrás de un prefijo como /truco/.
+// In development Vite serves the web app (5173) and the server runs on 2567.
+// Once built, the game server serves it from the same folder as the
+// page: at the root or behind a path prefix such as /truco/.
 const folder = location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1);
 const endpoint = import.meta.env.DEV
   ? `${location.protocol}//${location.hostname}:2567`
@@ -51,14 +51,14 @@ export async function joinTable(code: string, name: string): Promise<Room> {
   return room;
 }
 
-/** Entrar como pantalla compartida (tele, tablet): sin nombre ni asiento. */
+/** Join as a shared screen (TV, tablet): no name and no seat. */
 export async function joinAsScreenDevice(code: string): Promise<Room> {
   const room = await sdkClient.joinById(code.trim().toUpperCase(), { screen: true });
   remember(room);
   return room;
 }
 
-/** Si esta pestaña ya estaba en una mesa (por ejemplo, al recargar), volver a entrar. */
+/** If this tab was already at a table (for example, after reloading), join again. */
 export async function reconnectSaved(): Promise<Room | null> {
   let saved: { table: string; token: string } | null = null;
   try {
@@ -77,7 +77,7 @@ export async function reconnectSaved(): Promise<Room | null> {
   }
 }
 
-/** Texto para el usuario a partir de un error de Colyseus. */
+/** User-facing text for a Colyseus error. */
 export function errorMessage(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);
   if (/not found|invalid room/i.test(m)) return 'No existe una mesa con ese código';
